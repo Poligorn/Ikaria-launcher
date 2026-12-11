@@ -1,0 +1,93 @@
+import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron'
+import { join } from 'node:path'
+import {
+  bootstrapPresence,
+  checkUpdateBanner,
+  copyDiagnostics,
+  fetchNews,
+  getState,
+  initOrchestrator,
+  loginElyby,
+  play,
+  refreshServerStatus,
+  repairPack,
+  setOfflineNickname,
+  updateSettings,
+} from '../services/orchestrator'
+import { refreshManifest } from '../services/manifest'
+import { disconnectDiscord } from '../services/discord-rpc'
+import type { LauncherSettings } from '../../shared/types'
+
+process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
+
+let mainWindow: BrowserWindow | null = null
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 720,
+    minWidth: 1100,
+    minHeight: 640,
+    title: 'Ikaria Launcher',
+    backgroundColor: '#1a1d23',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  })
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+  } else {
+    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+}
+
+function registerIpc(): void {
+  ipcMain.handle('app:getState', () => getState())
+  ipcMain.handle('app:updateSettings', (_e, patch: Partial<LauncherSettings>) => updateSettings(patch))
+  ipcMain.handle('auth:setOffline', (_e, nickname: string) => setOfflineNickname(nickname))
+  ipcMain.handle('auth:elyby', (_e, username: string, password: string) => loginElyby(username, password))
+  ipcMain.handle('server:ping', () => refreshServerStatus())
+  ipcMain.handle('news:fetch', () => fetchNews())
+  ipcMain.handle('update:check', () => checkUpdateBanner())
+  ipcMain.handle('play:start', async () => {
+    await play(mainWindow)
+    return getState()
+  })
+  ipcMain.handle('pack:repair', async () => {
+    await repairPack(mainWindow)
+    return getState()
+  })
+  ipcMain.handle('diagnostics:copy', async () => {
+    const text = await copyDiagnostics()
+    clipboard.writeText(text)
+    return text
+  })
+  ipcMain.handle('shell:openExternal', (_e, url: string) => shell.openExternal(url))
+  ipcMain.handle('manifest:refresh', () => refreshManifest())
+}
+
+app.whenReady().then(async () => {
+  initOrchestrator()
+  registerIpc()
+  await refreshManifest()
+  createWindow()
+  void bootstrapPresence()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  void disconnectDiscord()
+  if (process.platform !== 'darwin') app.quit()
+})

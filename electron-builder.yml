@@ -1,0 +1,78 @@
+appId: online.mcasi.ikaria-launcher
+productName: Ikaria Launcher
+copyright: Copyright © Aeronautics Ikaria
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - public/launcher.json
+  - public/news.json
+  - package.json
+extraResources:
+  - from: public/bg.jpg
+    to: bg.jpg
+  - from: public/launcher.json
+    to: launcher.json
+  - from: public/news.json
+    to: news.json
+asar: true
+publish:
+  - provider: github
+    owner: Poligorn
+    repo: ikaria-launcher
+    releaseType: release
+
+mac:
+  category: public.app-category.games
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  artifactName: IkariaLauncher-${version}-mac-${arch}.${ext}
+
+dmg:
+  artifactName: IkariaLauncher-${version}-mac-${arch}.${ext}
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+  artifactName: IkariaLauncher-${version}-win-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Ikaria Launcher
+  artifactName: IkariaLauncher-${version}-setup.${ext}
+
+portable:
+  artifactName: IkariaLauncher-${version}-portable.${ext}
+
+linux:
+  category: Game
+  maintainer: Aeronautics Ikaria <support@mc-asi.online>
+  syncDesktopName: true
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+  artifactName: IkariaLauncher-${version}-linux-${arch}.${ext}
+  synopsis: Launcher for Aeronautics Ikaria
+  description: Branded launcher for the Russian NeoForge Create & Aeronautics server mc-asi.online
+
+appImage:
+  artifactName: IkariaLauncher-${version}-linux.${ext}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "server": {
+    "host": "mc-asi.online",
+    "port": 25565,
+    "name": "Ikaria Online RU"
+  },
+  "pack": {
+    "stable": "https://raw.githubusercontent.com/Poligorn/MC-Ikaria/main/pack.toml",
+    "dev": "https://raw.githubusercontent.com/Poligorn/MC-Ikaria/dev/pack.toml",
+    "defaultChannel": "dev"
+  },
+  "newsUrl": "https://raw.githubusercontent.com/Poligorn/ikaria-launcher/main/public/news.json",
+  "minLauncherVersion": "0.1.0",
+  "latestLauncherVersion": "0.1.0",
+  "downloads": {
+    "macArm64": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-mac-arm64.dmg",
+    "macX64": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-mac-x64.dmg",
+    "windows": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-setup.exe",
+    "linuxAppImage": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-linux.AppImage"
+  },
+  "discord": {
+    "applicationId": "",
+    "buttons": [
+      {
+        "label": "Скачать лаунчер",
+        "url": "https://mc-asi.online"
+      },
+      {
+        "label": "Discord сервера",
+        "url": "https://discord.gg/7zqnTUaDm2"
+      }
+    ]
+  },
+  "links": {
+    "telegram": "https://t.me/s/ikaria_online",
+    "discord": "https://discord.gg/7zqnTUaDm2",
+    "wiki": "https://poligorn.github.io/MC-Ikaria/"
+  }
+}

@@ -1,0 +1,192 @@
+export type AuthProvider = 'offline' | 'elyby'
+
+export interface PlayerProfile {
+  id: string
+  name: string
+  provider: AuthProvider
+  accessToken?: string
+  clientToken?: string
+  skinUrl?: string
+}
+
+export interface LauncherManifest {
+  schemaVersion: number
+  server: {
+    host: string
+    port: number
+    name: string
+  }
+  pack: {
+    stable: string
+    dev: string
+    defaultChannel: 'stable' | 'dev'
+  }
+  newsUrl: string
+  minLauncherVersion: string
+  latestLauncherVersion: string
+  downloads: {
+    macArm64?: string
+    macX64?: string
+    windows?: string
+    linuxAppImage?: string
+  }
+  discord?: {
+    applicationId?: string
+    buttons?: Array<{ label: string; url: string }>
+  }
+  links: {
+    telegram?: string
+    discord?: string
+    wiki?: string
+  }
+}
+
+export interface NewsItem {
+  id: string
+  title: string
+  summary: string
+  body?: string
+  url?: string
+  image?: string
+  source: 'telegram' | 'discord' | 'manual'
+  badge?: string
+  publishedAt: string
+  readingMinutes?: number
+}
+
+export interface NewsFeed {
+  updatedAt: string
+  items: NewsItem[]
+}
+
+export interface PackwizPack {
+  name: string
+  author?: string
+  version: string
+  packFormat: string
+  index: {
+    file: string
+    hashFormat: string
+    hash: string
+  }
+  versions: {
+    minecraft: string
+    neoforge?: string
+    forge?: string
+    fabric?: string
+  }
+}
+
+export interface PackwizIndexEntry {
+  file: string
+  hash: string
+  hashFormat?: string
+  alias?: string
+  metafile?: boolean
+  preserve?: boolean
+}
+
+export interface PackwizIndex {
+  hashFormat: string
+  files: PackwizIndexEntry[]
+}
+
+export interface PackwizMetaDownload {
+  url?: string
+  hashFormat: string
+  hash: string
+  mode?: string
+}
+
+export interface PackwizMetaFile {
+  name: string
+  filename: string
+  side?: 'client' | 'server' | 'both'
+  download: PackwizMetaDownload
+  update?: Record<string, unknown>
+}
+
+export type SyncPhase =
+  | 'idle'
+  | 'manifest'
+  | 'java'
+  | 'minecraft'
+  | 'neoforge'
+  | 'pack'
+  | 'launch'
+  | 'running'
+  | 'error'
+
+export interface SyncProgress {
+  phase: SyncPhase
+  label: string
+  current: number
+  total: number
+  detail?: string
+  error?: string
+}
+
+export interface ServerStatus {
+  online: boolean
+  players?: { online: number; max: number }
+  version?: string
+  latencyMs?: number
+  motd?: string
+  checkedAt: string
+  error?: string
+}
+
+export interface LauncherSettings {
+  nickname: string
+  authProvider: AuthProvider
+  elybyUsername?: string
+  memoryGb: number
+  quickPlay: boolean
+  packChannel: 'stable' | 'dev'
+  allowCustomMods: boolean
+  discordRpc: boolean
+  language: 'ru' | 'en'
+  javaPath?: string
+  gameDir?: string
+  discordApplicationId?: string
+}
+
+export interface DiagnosticsReport {
+  launcherVersion: string
+  os: string
+  arch: string
+  electron: string
+  node: string
+  javaPath?: string
+  javaVersion?: string
+  memoryGb: number
+  packVersion?: string
+  minecraft?: string
+  neoforge?: string
+  profile?: PlayerProfile
+  recentLog: string
+  createdAt: string
+}
+
+export interface UpdateBanner {
+  available: boolean
+  latestVersion?: string
+  downloadUrl?: string
+  message?: string
+}
+
+export const DEFAULT_SETTINGS: LauncherSettings = {
+  nickname: '',
+  authProvider: 'offline',
+  memoryGb: 8,
+  quickPlay: true,
+  packChannel: 'stable',
+  allowCustomMods: false,
+  discordRpc: true,
+  language: 'ru',
+}
+
+export const NICKNAME_RE = /^[A-Za-z0-9_]{3,16}$/
+export const MIN_MEMORY_GB = 6
+export const DEFAULT_MEMORY_GB = 8
+export const LAUNCHER_VERSION = '0.1.0'

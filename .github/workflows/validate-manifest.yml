@@ -1,0 +1,32 @@
+name: Validate launcher.json
+
+on:
+  push:
+    paths:
+      - 'public/launcher.json'
+      - 'public/news.json'
+  pull_request:
+    paths:
+      - 'public/launcher.json'
+      - 'public/news.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: JSON syntax
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('public/launcher.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('public/news.json','utf8'))"
+      - name: Schema basics
+        run: |
+          node <<'NODE'
+          const m = require('./public/launcher.json')
+          for (const k of ['schemaVersion','server','pack','newsUrl','minLauncherVersion','latestLauncherVersion']) {
+            if (m[k] == null) throw new Error('missing ' + k)
+          }
+          if (!m.server.host) throw new Error('server.host required')
+          if (!m.pack.stable || !m.pack.dev) throw new Error('pack channels required')
+          console.log('launcher.json OK')
+          NODE

@@ -1,0 +1,36 @@
+name: Fetch news
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Aggregate Telegram + Discord → news.json
+        env:
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
+          OUT: public/news.json
+        run: node scripts/fetch-news.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "ikaria-news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add public/news.json
+          if git diff --staged --quiet; then
+            echo "No news changes"
+          else
+            git commit -m "chore(news): refresh news.json"
+            git push
+          fi
