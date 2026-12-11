@@ -431,24 +431,76 @@ button,
   opacity: 0.85;
 }
 
+.sky-stars-layer {
+  position: absolute;
+  inset: 0;
+  /* GPU-friendly: only transform animates, on its own compositor layer. */
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
 .sky-stars i {
   position: absolute;
-  width: 2px;
-  height: 2px;
   background: #e8eef8;
-  box-shadow: 1px 0 0 #c8d4e8;
   image-rendering: pixelated;
 }
 
-.sky-stars i:nth-child(3n) {
-  width: 1px;
-  height: 1px;
-  opacity: 0.7;
+/* Depth: far = tiny/dim/slowest, near = bigger/brighter/fastest. Full cycle 150–240 s. */
+.sky-stars-far {
+  opacity: 0.55;
+  animation-name: star-drift-far;
+  animation-duration: 240s;
 }
 
-.sky-stars i:nth-child(5n) {
-  width: 3px;
+.sky-stars-far i {
+  width: 1px;
   height: 1px;
+}
+
+.sky-stars-mid {
+  animation-name: star-drift-mid;
+  animation-duration: 180s;
+}
+
+.sky-stars-mid i {
+  width: 2px;
+  height: 2px;
+  box-shadow: 1px 0 0 #c8d4e8;
+}
+
+.sky-stars-near {
+  animation-name: star-drift-near;
+  animation-duration: 150s;
+}
+
+.sky-stars-near i {
+  width: 3px;
+  height: 2px;
+  box-shadow: 1px 0 0 #c8d4e8;
+}
+
+/* Barely noticeable drift (a few pixels) that returns to the start: no seam, no jump. */
+@keyframes star-drift-far {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-5px, 2px, 0); }
+}
+
+@keyframes star-drift-mid {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(9px, -3px, 0); }
+}
+
+@keyframes star-drift-near {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-14px, 5px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-stars-layer {
+    animation: none;
+    will-change: auto;
+  }
 }
 
 .sky-clouds-top {

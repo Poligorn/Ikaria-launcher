@@ -23,22 +23,43 @@ function PixelClouds({ phase }: { phase: SkyPhase }) {
   )
 }
 
+/**
+ * Stars in three depth layers. Each layer drifts extremely slowly (CSS-only,
+ * transform: translate3d — see `.sky-stars-layer` in global.css) at a different
+ * speed/direction, which gives a subtle parallax feel. [left %, top %]
+ */
+const STAR_LAYERS: Array<{ depth: 'far' | 'mid' | 'near'; stars: Array<[number, number]> }> = [
+  {
+    depth: 'far',
+    stars: [
+      [5, 20], [12, 6], [23, 34], [33, 22], [46, 30], [56, 14],
+      [68, 36], [79, 20], [86, 8], [95, 28], [38, 6], [72, 4],
+    ],
+  },
+  {
+    depth: 'mid',
+    stars: [
+      [8, 12], [27, 9], [52, 7], [74, 11], [91, 16], [18, 28], [63, 22], [41, 18],
+    ],
+  },
+  {
+    depth: 'near',
+    stars: [
+      [14, 42], [36, 36], [58, 40], [82, 31], [88, 38],
+    ],
+  },
+]
+
 function PixelStars({ visible }: { visible: boolean }) {
   return (
     <div className={`sky-stars ${visible ? 'is-on' : ''}`} aria-hidden>
-      <i style={{ left: '8%', top: '12%' }} />
-      <i style={{ left: '18%', top: '28%' }} />
-      <i style={{ left: '27%', top: '9%' }} />
-      <i style={{ left: '41%', top: '18%' }} />
-      <i style={{ left: '52%', top: '7%' }} />
-      <i style={{ left: '63%', top: '22%' }} />
-      <i style={{ left: '74%', top: '11%' }} />
-      <i style={{ left: '82%', top: '31%' }} />
-      <i style={{ left: '91%', top: '16%' }} />
-      <i style={{ left: '14%', top: '42%' }} />
-      <i style={{ left: '36%', top: '36%' }} />
-      <i style={{ left: '58%', top: '40%' }} />
-      <i style={{ left: '88%', top: '38%' }} />
+      {STAR_LAYERS.map((layer) => (
+        <div key={layer.depth} className={`sky-stars-layer sky-stars-${layer.depth}`}>
+          {layer.stars.map(([left, top]) => (
+            <i key={`${left}-${top}`} style={{ left: `${left}%`, top: `${top}%` }} />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }
