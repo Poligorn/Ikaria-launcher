@@ -549,6 +549,13 @@ a {
   min-height: 0;
 }
 
+/* News stays bottom-aligned, as it was before the log panel
+   (align-items: end), while the right column stretches so the log
+   can fill the space above the Play card. */
+.news-column {
+  align-self: end;
+}
+
 /* Right column: live log above the server-status / Play card. */
 .play-stack {
   display: flex;

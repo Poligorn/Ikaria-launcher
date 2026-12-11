@@ -55,7 +55,7 @@ export function HomePage({
       </header>
 
       <div className="home-grid">
-        <section>
+        <section className="news-column">
           <h2 className="section-label">Новости</h2>
           <div className="news-stack">
             {items.length === 0 ? (
