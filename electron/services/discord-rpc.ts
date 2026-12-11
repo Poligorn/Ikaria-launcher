@@ -9,8 +9,13 @@ export async function setDiscordRpcConfig(options: {
   enabled: boolean
   applicationId?: string
 }): Promise<void> {
+  const nextId = (options.applicationId ?? '').trim()
+  // Reconnect if the application id changed while connected.
+  if (client && nextId !== appId) {
+    await disconnectDiscord()
+  }
   enabled = options.enabled
-  appId = (options.applicationId ?? '').trim()
+  appId = nextId
   if (!enabled || !appId) {
     await disconnectDiscord()
   }
@@ -63,11 +68,11 @@ export async function setLauncherPresence(
 
   try {
     await c.setActivity({
-      details: state === 'game' ? 'На сервере' : 'В лаунчере',
-      state: players ?? 'Aeronautics Ikaria',
+      details: state === 'game' ? 'Играет на сервере Икария' : 'В лаунчере',
+      state: players ?? 'MC-Ikaria',
       startTimestamp: Date.now(),
       largeImageKey: 'ikaria',
-      largeImageText: 'Aeronautics Ikaria',
+      largeImageText: 'MC-Ikaria',
       buttons: buttons.length ? buttons : undefined,
     })
   } catch {

@@ -20,7 +20,7 @@
     "linuxAppImage": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-linux.AppImage"
   },
   "discord": {
-    "applicationId": "",
+    "applicationId": "1557727891460988948",
     "buttons": [
       {
         "label": "Скачать лаунчер",

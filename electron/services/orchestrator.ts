@@ -133,8 +133,22 @@ export function updateSettings(patch: Partial<LauncherSettings>): LauncherSettin
   void setDiscordRpcConfig({
     enabled: settings.discordRpc,
     applicationId: settings.discordApplicationId || getManifest().discord?.applicationId,
-  })
+  }).then(() => refreshPresence())
   return settings
+}
+
+/** Last presence mode, re-applied when RPC is toggled on or the app id changes. */
+let presenceMode: 'launcher' | 'game' = 'launcher'
+
+async function refreshPresence(): Promise<void> {
+  if (!settings.discordRpc) return
+  try {
+    const manifest = getManifest()
+    const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+    await setLauncherPresence(manifest, status, presenceMode)
+  } catch {
+    /* Discord not running → ignore */
+  }
 }
 
 export function setOfflineNickname(nickname: string): PlayerProfile {
@@ -315,7 +329,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
         }`
       : undefined
 
-    await launchGame({
+    const gameProc = await launchGame({
       versionId: installed.versionId,
       javaPath,
       memoryGb: settings.memoryGb,
@@ -334,7 +348,16 @@ export async function play(win: BrowserWindow | null): Promise<void> {
     })
     launcherLog.info('Game process started', { versionId: installed.versionId })
     const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+    presenceMode = 'game'
     await setLauncherPresence(manifest, status, 'game')
+    const backToLauncher = () => {
+      if (presenceMode === 'launcher') return
+      presenceMode = 'launcher'
+      void refreshPresence()
+    }
+    gameProc.once('exit', backToLauncher)
+    // The game may already have exited before the listener was attached.
+    if (gameProc.exitCode !== null || gameProc.signalCode !== null) backToLauncher()
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       launcherLog.warn('Play cancelled by user')
@@ -449,5 +472,6 @@ export async function bootstrapPresence(): Promise<void> {
     applicationId: settings.discordApplicationId || manifest.discord?.applicationId,
   })
   const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+  presenceMode = 'launcher'
   await setLauncherPresence(manifest, status, 'launcher')
 }
