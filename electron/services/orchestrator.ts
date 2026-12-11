@@ -19,6 +19,8 @@ import { ensureMinecraftAndNeoForge } from './install-game'
 import { syncPackwiz, readInstalledMeta, type PackSyncProgress } from './packwiz-sync'
 import { launchGame } from './launch'
 import { applyLowEndMode } from './low-end-mode'
+import { beginGameSession, isGameRunning } from './game-session'
+import { GAME_LOG_RELATIVE_PATH } from '../../shared/game-log'
 import { pingMinecraftServer } from './server-ping'
 import { loadSettings, saveSettings } from './settings-store'
 import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
@@ -29,6 +31,7 @@ import { getGameRoot, getInstanceDir, getLogsDir, getUserDataRoot } from './path
 import { loadNewsFeed } from './news-feed'
 import { launcherLog } from './launcher-log'
 import { arch, platform } from 'node:os'
+import { join } from 'node:path'
 
 let settings: LauncherSettings = { ...DEFAULT_SETTINGS }
 let profile: PlayerProfile | null = null
@@ -121,6 +124,7 @@ export function getState() {
     installed,
     launcherVersion: LAUNCHER_VERSION,
     busy,
+    gameRunning: isGameRunning(),
     gamePath: getInstanceDir(settings.gameDir),
     gameRoot: getGameRoot(settings.gameDir),
     stageLabels: [...STAGE_LABELS],
@@ -163,7 +167,7 @@ export function updateSettings(patch: Partial<LauncherSettings>): LauncherSettin
   saveSettings(settings)
   // Toggled in Settings: apply right away, unless a launch/sync is running (the pipeline applies it)
   // or the game is running (jars are in use; the next launch applies it).
-  if (lowEndChanged && !busy && presenceMode !== 'game') void applyLowEnd()
+  if (lowEndChanged && !busy && presenceMode !== 'game' && !isGameRunning()) void applyLowEnd()
   void setDiscordRpcConfig({
     enabled: settings.discordRpc,
     applicationId: getManifest().discord?.applicationId,
@@ -374,6 +378,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
         }`
       : undefined
 
+    const launchStartedAt = Date.now()
     const gameProc = await launchGame({
       versionId: installed.versionId,
       javaPath,
@@ -392,6 +397,11 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       detail: 'Игра запущена',
     })
     launcherLog.info('Game process started', { versionId: installed.versionId })
+    // The log panel switches to the game's latest.log until the process exits.
+    beginGameSession(gameProc, {
+      logPath: join(getInstanceDir(settings.gameDir), GAME_LOG_RELATIVE_PATH),
+      startedAt: launchStartedAt,
+    })
     const status = await getServerStatus(manifest)
     presenceMode = 'game'
     await setLauncherPresence(manifest, status, 'game')

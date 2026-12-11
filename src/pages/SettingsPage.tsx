@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 interface Props {
   settings: LauncherSettings
   gamePath: string
+  launcherVersion: string
   onChange: (patch: Partial<LauncherSettings>) => void
   onChooseFolder: () => void
   onRepair: () => void
@@ -16,6 +17,7 @@ interface Props {
 export function SettingsPage({
   settings,
   gamePath,
+  launcherVersion,
   onChange,
   onChooseFolder,
   onRepair,
@@ -33,7 +35,12 @@ export function SettingsPage({
   return (
     <div className="settings-wrap">
       <div className="settings-panel">
-        <h2>Настройки</h2>
+        <div className="settings-head">
+          <h2>Настройки</h2>
+          <span className="settings-version" title="Версия лаунчера">
+            Ikaria Launcher v{launcherVersion}
+          </span>
+        </div>
 
         <div className="settings-body">
           <div className="field">

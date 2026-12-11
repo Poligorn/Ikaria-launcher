@@ -863,6 +863,15 @@ button,
   margin: 0;
 }
 
+.log-source {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.log-panel[data-source='game'] .log-source {
+  color: var(--tan);
+}
+
 .log-panel-hint {
   font-size: 10px;
   letter-spacing: 0.04em;
@@ -1203,8 +1212,24 @@ button,
   min-height: 0;
 }
 
-.settings-panel h2 {
+.settings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0 0 12px;
+  flex-shrink: 0;
+}
+
+.settings-version {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.settings-panel h2 {
+  margin: 0;
   font-size: 28px;
   font-weight: 800;
   flex-shrink: 0;

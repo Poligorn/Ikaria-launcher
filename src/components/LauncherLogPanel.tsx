@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import type { LauncherLogEntry } from '@shared/launcher-log'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  EMPTY_GAME_LOG,
+  mergeGameLog,
+  toGameLogView,
+  type GameLogViewState,
+} from '@shared/game-log'
+import type { LauncherLogEntry, LogLevel } from '@shared/launcher-log'
 import {
   LOG_PANEL_MIN_HEIGHT,
   LOG_PANEL_STORAGE_KEY,
@@ -39,13 +45,32 @@ function formatTime(iso: string): string {
   }
 }
 
+interface ViewLine {
+  id: number
+  time: string
+  level: LogLevel
+  text: string
+}
+
+function launcherView(entry: LauncherLogEntry): ViewLine {
+  return {
+    id: entry.id,
+    time: formatTime(entry.ts),
+    level: entry.level,
+    text: `${entry.message}${entry.meta ? ` ${JSON.stringify(entry.meta)}` : ''}`,
+  }
+}
+
 interface Props {
   /** When true (new play/session), force auto-scroll to newest lines. */
   followSession?: boolean
+  /** While the game runs the panel shows the game's latest.log instead of the launcher log. */
+  gameRunning?: boolean
 }
 
-export function LauncherLogPanel({ followSession = false }: Props) {
+export function LauncherLogPanel({ followSession = false, gameRunning = false }: Props) {
   const [entries, setEntries] = useState<LauncherLogEntry[]>([])
+  const [gameLog, setGameLog] = useState<GameLogViewState>(EMPTY_GAME_LOG)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const stickToBottom = useRef(true)
   const panelRef = useRef<HTMLElement | null>(null)
@@ -134,11 +159,41 @@ export function LauncherLogPanel({ followSession = false }: Props) {
     }
   }, [])
 
+  // Game running → follow its latest.log; the listener and snapshot are released on exit/unmount.
+  useEffect(() => {
+    if (!gameRunning) {
+      setGameLog(EMPTY_GAME_LOG)
+      return
+    }
+    let cancelled = false
+    const api = window.ikaria
+    // Subscribe first, then ask for the tail: overlapping lines are merged by id.
+    const unsubscribe = api.onGameLog((ev) => setGameLog((prev) => mergeGameLog(prev, ev)))
+    void api.getGameLog().then((snap) => {
+      if (!cancelled && snap) setGameLog((prev) => mergeGameLog(prev, snap))
+    })
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [gameRunning])
+
+  const source = gameRunning ? 'game' : 'launcher'
+  const lines = useMemo<ViewLine[]>(
+    () => (gameRunning ? toGameLogView(gameLog.lines) : entries.map(launcherView)),
+    [gameRunning, gameLog, entries],
+  )
+
+  // Switching source (game start / exit) jumps to the newest lines.
+  useEffect(() => {
+    stickToBottom.current = true
+  }, [source])
+
   useEffect(() => {
     const el = scrollerRef.current
     if (!el || !stickToBottom.current) return
     el.scrollTop = el.scrollHeight
-  }, [entries])
+  }, [lines, source])
 
   function onScroll(): void {
     const el = scrollerRef.current
@@ -152,7 +207,8 @@ export function LauncherLogPanel({ followSession = false }: Props) {
       ref={panelRef}
       className={`log-panel${height != null ? ' is-sized' : ''}${dragging ? ' is-resizing' : ''}`}
       style={height != null ? { height } : undefined}
-      aria-label="Журнал лаунчера"
+      data-source={source}
+      aria-label={gameRunning ? 'Журнал игры' : 'Журнал лаунчера'}
     >
       <div
         className="log-resize-handle"
@@ -172,21 +228,22 @@ export function LauncherLogPanel({ followSession = false }: Props) {
         onKeyDown={onHandleKey}
       />
       <div className="log-panel-head">
-        <h2 className="section-label">Журнал</h2>
-        <span className="log-panel-hint">launcher-latest.log</span>
+        <h2 className="section-label">
+          Журнал<span className="log-source"> · {gameRunning ? 'игра' : 'лаунчер'}</span>
+        </h2>
+        <span className="log-panel-hint">{gameRunning ? 'latest.log' : 'launcher-latest.log'}</span>
       </div>
       <div className="log-panel-body" ref={scrollerRef} onScroll={onScroll}>
-        {entries.length === 0 ? (
-          <div className="log-empty">Ожидание событий лаунчера…</div>
+        {lines.length === 0 ? (
+          <div className="log-empty">
+            {gameRunning ? 'Ожидание latest.log игры…' : 'Ожидание событий лаунчера…'}
+          </div>
         ) : (
-          entries.map((entry) => (
-            <div key={entry.id} className={`log-line log-${entry.level}`}>
-              <span className="log-time">{formatTime(entry.ts)}</span>
-              <span className="log-level">{entry.level}</span>
-              <span className="log-msg">
-                {entry.message}
-                {entry.meta ? ` ${JSON.stringify(entry.meta)}` : ''}
-              </span>
+          lines.map((line) => (
+            <div key={`${source}-${line.id}`} className={`log-line log-${line.level}`}>
+              <span className="log-time">{line.time}</span>
+              <span className="log-level">{line.level}</span>
+              <span className="log-msg">{line.text}</span>
             </div>
           ))
         )}

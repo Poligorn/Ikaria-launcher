@@ -13,6 +13,8 @@ interface Props {
   packUpdate?: PackUpdateInfo | null
   error: string | null
   busy: boolean
+  /** Game process is alive: the log panel shows the game's latest.log. */
+  gameRunning?: boolean
   onPlay: () => void
   onOpenNews: (item: NewsItem) => void
 }
@@ -38,6 +40,7 @@ export function HomePage({
   packUpdate,
   error,
   busy,
+  gameRunning = false,
   onPlay,
   onOpenNews,
 }: Props) {
@@ -88,7 +91,7 @@ export function HomePage({
         </section>
 
         <div className="play-stack">
-          <LauncherLogPanel followSession={busy} />
+          <LauncherLogPanel followSession={busy} gameRunning={gameRunning} />
 
           <aside className="play-card">
             <div className="status-row">

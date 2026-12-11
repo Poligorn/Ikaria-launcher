@@ -43,6 +43,8 @@ interface AppState {
   } | null
   launcherVersion: string
   busy: boolean
+  /** Game process is alive (also pushed via `game:state`). */
+  gameRunning?: boolean
   gamePath?: string
   gameRoot?: string
 }
@@ -112,6 +114,9 @@ export default function App() {
       setPackUpdate(await api.checkPackUpdate())
     })()
 
+    const offGameState = api.onGameState((running) => {
+      setState((prev) => ({ ...prev, gameRunning: running }))
+    })
     const off = api.onSyncProgress((p) => {
       setProgress(p)
       if (INSTALL_PHASES.has(p.phase) || p.phase === 'error') {
@@ -148,6 +153,7 @@ export default function App() {
     return () => {
       window.clearInterval(packTimer)
       off()
+      offGameState()
       window.clearInterval(pingTimer)
       window.clearInterval(newsTimer)
       document.removeEventListener('visibilitychange', refreshNews)
@@ -380,6 +386,7 @@ export default function App() {
             packUpdate={packUpdate}
             error={error}
             busy={installing}
+            gameRunning={state.gameRunning === true}
             onPlay={() => void handlePlay()}
             onOpenNews={openNews}
           />
@@ -388,6 +395,7 @@ export default function App() {
         {tab === 'settings' && (
           <SettingsPage
             settings={state.settings}
+            launcherVersion={state.launcherVersion}
             gamePath={gamePath}
             onChange={(patch) => void patchSettings(patch)}
             onChooseFolder={() =>

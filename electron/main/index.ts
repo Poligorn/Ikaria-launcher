@@ -21,6 +21,13 @@ import {
   updateSettings,
 } from '../services/orchestrator'
 import { refreshManifest } from '../services/manifest'
+import {
+  getGameLog,
+  onGameEvent,
+  type GameEvent,
+  pauseGameLogTail,
+  resumeGameLogTail,
+} from '../services/game-session'
 import { disconnectDiscord } from '../services/discord-rpc'
 import {
   getRecentLauncherLogs,
@@ -65,6 +72,13 @@ function broadcastLog(entry: unknown): void {
   }
 }
 
+function broadcastGameEvent(event: GameEvent): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (event.kind === 'state') win.webContents.send('game:state', event.running)
+    else win.webContents.send('game:log', event.event)
+  }
+}
+
 function createWindow(): void {
   const icon = loadAppIcon()
   mainWindow = new BrowserWindow({
@@ -92,8 +106,11 @@ function createWindow(): void {
 
   mainWindow.webContents.once('did-finish-load', applyDevDockIcon)
 
+  // The game keeps running without a window: stop polling its log, re-attach when reopened.
+  resumeGameLogTail()
   mainWindow.on('closed', () => {
     mainWindow = null
+    pauseGameLogTail()
   })
 }
 
@@ -128,6 +145,7 @@ function registerIpc(): void {
   ipcMain.handle('shell:openExternal', (_e, url: string) => shell.openExternal(url))
   ipcMain.handle('manifest:refresh', () => refreshManifest())
   ipcMain.handle('launcher:getRecentLogs', () => getRecentLauncherLogs())
+  ipcMain.handle('game:getLog', () => getGameLog())
 }
 
 process.on('uncaughtException', (err) => {
@@ -160,6 +178,7 @@ function applyDevDockIcon(): void {
 app.whenReady().then(async () => {
   initLauncherLog()
   onLauncherLog(broadcastLog)
+  onGameEvent(broadcastGameEvent)
   applyDevDockIcon()
   initOrchestrator()
   registerIpc()

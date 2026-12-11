@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { GameLogEvent, GameLogSnapshot } from '../../shared/game-log'
 import type { LauncherLogEntry } from '../../shared/launcher-log'
 import type { PackUpdateInfo } from '../../shared/packwiz'
 import type {
@@ -32,6 +33,12 @@ export interface IkariaApi {
   onSyncProgress: (cb: (p: SyncProgress) => void) => () => void
   getRecentLogs: () => Promise<LauncherLogEntry[]>
   onLauncherLog: (cb: (entry: LauncherLogEntry) => void) => () => void
+  /** Current tail of the game's latest.log (empty unless the game runs). */
+  getGameLog: () => Promise<GameLogSnapshot>
+  /** New lines of the game's latest.log while the game runs. */
+  onGameLog: (cb: (event: GameLogEvent) => void) => () => void
+  /** Game process started (true) / exited (false). */
+  onGameState: (cb: (running: boolean) => void) => () => void
 }
 
 const api: IkariaApi = {
@@ -62,6 +69,17 @@ const api: IkariaApi = {
     const listener = (_event: Electron.IpcRendererEvent, payload: LauncherLogEntry) => cb(payload)
     ipcRenderer.on('launcher:log', listener)
     return () => ipcRenderer.removeListener('launcher:log', listener)
+  },
+  getGameLog: () => ipcRenderer.invoke('game:getLog'),
+  onGameLog: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: GameLogEvent) => cb(payload)
+    ipcRenderer.on('game:log', listener)
+    return () => ipcRenderer.removeListener('game:log', listener)
+  },
+  onGameState: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, running: boolean) => cb(running)
+    ipcRenderer.on('game:state', listener)
+    return () => ipcRenderer.removeListener('game:state', listener)
   },
 }
 
