@@ -33,6 +33,7 @@ import {
   mapPool,
 } from '../../shared/http'
 import { launcherLog } from './launcher-log'
+import { removeDisabledTwin, resolveLocalPackFile } from './low-end-mode'
 import type { PackwizIndexEntry, PackwizMetaFile, PackwizPack } from '../../shared/types'
 import { getInstalledMetaPath, getInstanceDir } from './paths'
 
@@ -160,6 +161,8 @@ export async function loadIndex(baseUrl: string, pack: PackwizPack, signal?: Abo
 export interface ExpandedPackFile {
   entry: PackwizIndexEntry
   destRel: string
+  /** `side` from the .pw.toml (metafiles only); drives «Режим для слабых ПК». */
+  side?: 'client' | 'server' | 'both'
   source: { kind: 'pack' | 'remote'; url: string; hash: string; hashFormat: string }
 }
 
@@ -169,7 +172,7 @@ export interface ExpandedPackFile {
  * downloading index.toml plus one .pw.toml per mod (~150 requests) on every launch.
  */
 interface PackCache {
-  version: 1
+  version: 2
   packTomlUrl: string
   indexHash: string
   files: ExpandedPackFile[]
@@ -184,7 +187,7 @@ function readPackCache(gameDir: string | undefined, packTomlUrl: string, indexHa
     const path = getPackCachePath(gameDir)
     if (!existsSync(path)) return null
     const cache = JSON.parse(readFileSync(path, 'utf8')) as PackCache
-    if (cache.version !== 1 || cache.packTomlUrl !== packTomlUrl || cache.indexHash !== indexHash) {
+    if (cache.version !== 2 || cache.packTomlUrl !== packTomlUrl || cache.indexHash !== indexHash) {
       return null
     }
     // Re-validate paths in case the cache file was edited / corrupted.
@@ -201,7 +204,7 @@ function writePackCache(
   indexHash: string,
   files: ExpandedPackFile[],
 ): void {
-  const cache: PackCache = { version: 1, packTomlUrl, indexHash, files }
+  const cache: PackCache = { version: 2, packTomlUrl, indexHash, files }
   const path = getPackCachePath(gameDir)
   writeFileSync(`${path}.tmp`, JSON.stringify(cache), 'utf8')
   renameSync(`${path}.tmp`, path)
@@ -228,6 +231,7 @@ export async function expandClientFiles(
         const destRel = safeRelativePath(metafileTargetPath(entry.file, meta))
         if (!destRel) throw new Error(`Небезопасный путь в сборке: ${entry.file}`)
         return {
+          side: meta.side,
           entry: {
             ...entry,
             file: destRel,
@@ -267,10 +271,14 @@ export async function syncPackwiz(options: {
   gameDir?: string
   allowCustomMods?: boolean
   repair?: boolean
+  /** «Режим для слабых ПК»: client mods renamed to .jar.disabled count as installed. */
+  lowEndMode?: boolean
   onProgress?: (p: PackSyncProgress) => void
   signal?: AbortSignal
 }): Promise<{
   pack: PackwizPack
+  /** Pack-relative paths of mods the pack marks `side = "client"` (mods/x.jar). */
+  clientMods: string[]
   checked: number
   verified: number
   preserved: number
@@ -317,7 +325,6 @@ export async function syncPackwiz(options: {
   // (game rewrites configs after first launch — see PRESERVE_EXISTING_PREFIXES).
   for (const item of expanded) {
     if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    const abs = join(instanceDir, item.destRel)
     scanned++
     if (scanned === 1 || scanned === verifyTotal || scanned % 25 === 0) {
       options.onProgress?.({
@@ -328,14 +335,16 @@ export async function syncPackwiz(options: {
         detail: item.destRel,
       })
     }
-    if (!existsSync(abs)) continue
+    // In low-end mode a renamed `.jar.disabled` is the installed copy (verified by hash too).
+    const localPath = resolveLocalPackFile(instanceDir, item.destRel, options.lowEndMode === true)
+    if (!localPath) continue
     if (shouldPreserve(item.entry, true) && !options.repair) {
       localHashes.set(item.destRel, item.entry.hash)
       preserved++
       continue
     }
     try {
-      const h = await hashFile(abs, item.source.hashFormat)
+      const h = await hashFile(localPath, item.source.hashFormat)
       // Unsupported hash format (e.g. murmur2): cannot verify, an existing file counts as valid.
       localHashes.set(item.destRel, h ?? item.entry.hash)
     } catch {
@@ -400,6 +409,7 @@ export async function syncPackwiz(options: {
         rmSync(abs, { force: true })
         throw new Error(`Хэш не совпал: ${item.destRel}`)
       }
+      removeDisabledTwin(instanceDir, item.destRel) // fresh jar replaces a stale .disabled copy
       downloaded++
       progressed++
       options.onProgress?.({
@@ -432,7 +442,11 @@ export async function syncPackwiz(options: {
       deleted++
       launcherLog.info('Removed file no longer in pack', { file: rel })
     }
+    removeDisabledTwin(instanceDir, rel)
   }
+  const clientMods = expanded
+    .filter((e) => e.side === 'client' && e.destRel.startsWith('mods/') && e.destRel.endsWith('.jar'))
+    .map((e) => e.destRel)
 
   writeFileSync(
     getInstalledMetaPath(options.gameDir),
@@ -444,6 +458,7 @@ export async function syncPackwiz(options: {
         syncedAt: new Date().toISOString(),
         files: desired.length,
         managedFiles: desired.map((d) => d.file),
+        clientMods,
       },
       null,
       2,
@@ -460,6 +475,7 @@ export async function syncPackwiz(options: {
 
   return {
     pack,
+    clientMods,
     checked: desired.length,
     verified: diff.upToDate.length,
     preserved,
@@ -487,6 +503,7 @@ export function readInstalledMeta(gameDir?: string): {
   neoforge?: string
   files?: number
   syncedAt?: string
+  clientMods?: string[]
 } | null {
   const path = getInstalledMetaPath(gameDir)
   if (!existsSync(path)) return null

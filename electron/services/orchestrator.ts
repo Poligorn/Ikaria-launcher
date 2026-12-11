@@ -18,6 +18,7 @@ import { ensureJava21, detectJavaVersion, resolveJavaPath } from './java'
 import { ensureMinecraftAndNeoForge } from './install-game'
 import { syncPackwiz, readInstalledMeta, type PackSyncProgress } from './packwiz-sync'
 import { launchGame } from './launch'
+import { applyLowEndMode } from './low-end-mode'
 import { pingMinecraftServer } from './server-ping'
 import { loadSettings, saveSettings } from './settings-store'
 import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
@@ -126,13 +127,43 @@ export function getState() {
   }
 }
 
+/**
+ * Apply or revert «Режим для слабых ПК» for the installed instance. `clientMods` comes from
+ * the latest Packwiz sync; without a fresh sync it falls back to the list saved in installed.json.
+ * Never throws: failures are logged and must not block the launch.
+ */
+async function applyLowEnd(clientMods?: string[]): Promise<void> {
+  try {
+    const result = await applyLowEndMode({
+      instanceDir: getInstanceDir(settings.gameDir),
+      enabled: settings.lowEndMode,
+      clientMods: clientMods ?? readInstalledMeta(settings.gameDir)?.clientMods,
+    })
+    launcherLog.info(settings.lowEndMode ? 'Low-end mode applied' : 'Low-end mode off', {
+      disabled: result.disabled.length,
+      restored: result.restored.length,
+      kept: result.kept.map((k) => `${k.file} (${k.reason})`),
+      modsSkipped: result.modsSkipped,
+      sodium: result.sodium,
+      errors: result.errors,
+    })
+  } catch (err) {
+    launcherLog.error('Low-end mode failed', { error: err instanceof Error ? err.message : String(err) })
+  }
+}
+
 export function updateSettings(patch: Partial<LauncherSettings>): LauncherSettings {
+  const lowEndChanged = patch.lowEndMode !== undefined && patch.lowEndMode !== settings.lowEndMode
   settings = {
     ...settings,
     ...patch,
     memoryGb: Math.max(MIN_MEMORY_GB, Number(patch.memoryGb ?? settings.memoryGb) || MIN_MEMORY_GB),
+    lowEndMode: patch.lowEndMode === undefined ? settings.lowEndMode : patch.lowEndMode === true,
   }
   saveSettings(settings)
+  // Toggled in Settings: apply right away, unless a launch/sync is running (the pipeline applies it)
+  // or the game is running (jars are in use; the next launch applies it).
+  if (lowEndChanged && !busy && presenceMode !== 'game') void applyLowEnd()
   void setDiscordRpcConfig({
     enabled: settings.discordRpc,
     applicationId: getManifest().discord?.applicationId,
@@ -295,6 +326,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       packTomlUrl: packUrl,
       gameDir: settings.gameDir,
       allowCustomMods: settings.allowCustomMods,
+      lowEndMode: settings.lowEndMode,
       signal,
       onProgress: (p: PackSyncProgress) => {
         const phase = packProgressPhase(p.kind)
@@ -322,6 +354,10 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       deleted: sync.deleted,
     })
     if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
+
+    // «Режим для слабых ПК»: Packwiz may have just downloaded/updated mods, so (re)apply the
+    // mode every launch — disables client mods again or restores them when it is off.
+    await applyLowEnd(sync.clientMods)
 
     progress(win, {
       phase: 'launch',
@@ -427,6 +463,7 @@ export async function repairPack(win: BrowserWindow | null): Promise<void> {
       packTomlUrl: packUrl,
       gameDir: settings.gameDir,
       allowCustomMods: settings.allowCustomMods,
+      lowEndMode: settings.lowEndMode,
       repair: true,
       onProgress: (p) =>
         stageProgress(
@@ -445,6 +482,7 @@ export async function repairPack(win: BrowserWindow | null): Promise<void> {
       downloaded: sync.downloaded,
       deleted: sync.deleted,
     })
+    await applyLowEnd(sync.clientMods)
     progress(win, {
       phase: 'idle',
       label: 'Сборка починена',

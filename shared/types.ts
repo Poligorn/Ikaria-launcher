@@ -153,6 +153,8 @@ export interface LauncherSettings {
   quickPlay: boolean
   packChannel: 'stable' | 'dev'
   allowCustomMods: boolean
+  /** «Режим для слабых ПК»: disables client mods (except Sodium & co.) and applies minimal Sodium options. */
+  lowEndMode: boolean
   discordRpc: boolean
   language: 'ru' | 'en'
   javaPath?: string
@@ -192,6 +194,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   quickPlay: true,
   packChannel: 'stable',
   allowCustomMods: false,
+  lowEndMode: false,
   discordRpc: true,
   language: 'ru',
 }

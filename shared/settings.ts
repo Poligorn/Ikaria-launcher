@@ -6,6 +6,7 @@ export function normalizeSettings(raw: Partial<LauncherSettings> | null | undefi
   if (merged.packChannel !== 'stable' && merged.packChannel !== 'dev') {
     merged.packChannel = DEFAULT_SETTINGS.packChannel
   }
+  merged.lowEndMode = merged.lowEndMode === true
   return merged
 }
 

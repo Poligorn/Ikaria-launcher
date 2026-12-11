@@ -34,3 +34,22 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS)
   })
 })
+
+describe('lowEndMode setting', () => {
+  it('is off by default', () => {
+    expect(DEFAULT_SETTINGS.lowEndMode).toBe(false)
+    expect(normalizeSettings(null).lowEndMode).toBe(false)
+    expect(normalizeSettings({ nickname: 'x' }).lowEndMode).toBe(false)
+  })
+  it('persists an enabled value', () => {
+    expect(normalizeSettings({ lowEndMode: true }).lowEndMode).toBe(true)
+  })
+  it('repairs non-boolean stored values', () => {
+    expect(normalizeSettings({ lowEndMode: 'yes' as unknown as boolean }).lowEndMode).toBe(false)
+    expect(normalizeSettings({ lowEndMode: 1 as unknown as boolean }).lowEndMode).toBe(false)
+  })
+  it('round-trips through settings.json text', () => {
+    const stored = JSON.stringify({ ...DEFAULT_SETTINGS, lowEndMode: true })
+    expect(normalizeSettings(JSON.parse(stored)).lowEndMode).toBe(true)
+  })
+})

@@ -102,6 +102,28 @@ export function SettingsPage({
             </button>
           </div>
 
+          <h3 className="settings-section-title">Производительность</h3>
+          <div className="toggle-row" data-testid="low-end-toggle">
+            <div>
+              <strong>Режим для слабых ПК</strong>
+              <p>
+                Отключает клиентские моды (интерфейс, шейдеры, украшения), кроме Sodium и нужных
+                зависимостей, и ставит минимальные настройки Sodium. При выключении всё
+                возвращается как было
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`switch ${settings.lowEndMode ? 'on' : ''}`}
+              onClick={() => onChange({ lowEndMode: !settings.lowEndMode })}
+              aria-label="Режим для слабых ПК"
+              aria-pressed={settings.lowEndMode}
+            >
+              <span />
+            </button>
+          </div>
+
+          <h3 className="settings-section-title">Интеграции</h3>
           <div className="toggle-row">
             <div>
               <strong>Показывать статус в Discord</strong>

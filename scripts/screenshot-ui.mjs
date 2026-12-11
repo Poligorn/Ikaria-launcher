@@ -36,7 +36,7 @@ const server = createServer((req, res) => {
 window.ikaria = {
   async getState() {
     return {
-      settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'dev', allowCustomMods: false, discordRpc: true, language: 'ru' },
+      settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'dev', allowCustomMods: false, lowEndMode: false, discordRpc: true, language: 'ru' },
       profile: { id: '1', name: 'Poligorn', provider: 'offline' },
       manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'dev' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.1.0', downloads: {}, links: { telegram: 'https://t.me/aeronautics_ikaria', discord: 'https://discord.gg/V3EeEhxYqg' } },
       installed: { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 },
