@@ -1,35 +1,34 @@
-export function GearBulbIcon() {
+export function HomeIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="7" />
-      <path d="M12 5v2M12 17v2M5 12h2M17 12h2M7.05 7.05l1.4 1.4M15.55 15.55l1.4 1.4M7.05 16.95l1.4-1.4M15.55 8.45l1.4-1.4" />
-      <path d="M10 11.5c0-1.1.9-2 2-2s2 .9 2 2c0 .7-.4 1.3-1 1.6V15h-2v-1.9c-.6-.3-1-.9-1-1.6z" />
-    </svg>
-  )
-}
-
-export function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M8 6.5v11l9-5.5-9-5.5z" />
-    </svg>
-  )
-}
-
-export function NewsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M5 5h14v14H5z" />
-      <path d="M8 9h8M8 12h8M8 15h5" />
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <path d="M2 7.5 8 2l6 5.5V14H9.5V9.5h-3V14H2V7.5z" />
     </svg>
   )
 }
 
 export function SettingsIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4l1.4-1.4M17 7l1.4-1.4" />
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <circle cx="8" cy="8" r="2.2" />
+      <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M3.2 12.8l1.4-1.4M11.4 4.6l1.4-1.4" />
+    </svg>
+  )
+}
+
+export function TelegramIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <path d="M2 8.2 13.5 3.5 11.2 13 8 9.7 5.8 11.5 6.2 8.8z" />
+    </svg>
+  )
+}
+
+export function DiscordIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <path d="M4 4.5c1.2-.7 2.4-1 3.9-1s2.8.3 3.9 1l.7 2.2c.4 1.5.4 2.9 0 4.3l-.8.5c-1.1.6-2.4.9-3.8.9s-2.7-.3-3.8-.9l-.8-.5c-.4-1.4-.4-2.8 0-4.3L4 4.5z" />
+      <circle cx="6.2" cy="8.2" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="9.8" cy="8.2" r="0.9" fill="currentColor" stroke="none" />
     </svg>
   )
 }

@@ -1,0 +1,118 @@
+import type { NewsItem, ServerStatus } from '@shared/types'
+
+interface Props {
+  server: ServerStatus
+  news: NewsItem[]
+  packVersion?: string
+  minecraft?: string
+  neoforge?: string
+  error: string | null
+  busy: boolean
+  onPlay: () => void
+  onOpenNews: (item: NewsItem) => void
+}
+
+function formatDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  } catch {
+    return iso
+  }
+}
+
+export function HomePage({
+  server,
+  news,
+  packVersion,
+  minecraft,
+  neoforge,
+  error,
+  busy,
+  onPlay,
+  onOpenNews,
+}: Props) {
+  const online = server.online
+  const players = server.players
+  const items = news.slice(0, 4)
+
+  return (
+    <>
+      <header className="home-header">
+        <p className="server-kicker">Сервер Ikaria · mc-asi.online</p>
+        <img
+          className="logo-img pixel"
+          src="/ui/logo-aeronautics-ikaria.png"
+          alt="Aeronautics Ikaria"
+        />
+        <p className="tagline">Покорите небо и восстановите цивилизацию</p>
+      </header>
+
+      <div className="home-grid">
+        <section>
+          <h2 className="section-label">Новости</h2>
+          <div className="news-stack">
+            {items.length === 0 ? (
+              <div className="news-card">
+                <div className="news-date">—</div>
+                <h3>Пока тихо на островах</h3>
+                <p>Лента появится после обновления news.json.</p>
+              </div>
+            ) : (
+              items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="news-card"
+                  onClick={() => onOpenNews(item)}
+                >
+                  <div className="news-date">{formatDate(item.publishedAt)}</div>
+                  <h3>{item.title}</h3>
+                  <p>{item.summary}</p>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        <aside className="play-card">
+          <div className="status-row">
+            <div className={`status-left ${online ? '' : 'offline'}`}>
+              <span className={`status-sq ${online ? '' : 'off'}`} />
+              {online ? 'Сервер работает' : 'Сервер недоступен'}
+            </div>
+            <div className="ping" style={{ color: online ? undefined : 'var(--text-muted)' }}>
+              <span className="ping-bars" aria-hidden>
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              {online && server.latencyMs != null ? `${server.latencyMs} мс` : '—'}
+            </div>
+          </div>
+
+          <div className="players">
+            <strong>{online && players ? players.online : '—'}</strong>
+            <span>из {online && players ? players.max : '—'} игроков</span>
+          </div>
+
+          <div className="version-lines">
+            Сборка {packVersion ?? '—'} · Minecraft {minecraft ?? '1.21.1'}
+            <br />
+            NeoForge {neoforge ?? '21.1.250'}
+          </div>
+
+          <button type="button" className="bevel-btn" disabled={busy} onClick={onPlay}>
+            {busy ? 'Готовим…' : 'Играть'}
+          </button>
+          <p className="helper">Скачаем сборку и сразу зайдём на сервер</p>
+          {error && <div className="error-box">{error}</div>}
+        </aside>
+      </div>
+    </>
+  )
+}

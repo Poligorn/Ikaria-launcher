@@ -39,22 +39,22 @@ export function AccountModal({ initialNickname, onClose, onOffline, onElyby }: P
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>Аккаунт</h3>
-        <p>
-          Основной способ — игровой ник для NeoLogin на сервере. Ely.by — по желанию, для своего скина.
-        </p>
+        <p>Основной способ — оффлайн-ник для NeoLogin. Ely.by — по желанию, для своего скина.</p>
 
-        <div className="modal-actions" style={{ justifyContent: 'flex-start', marginBottom: 12 }}>
-          <button className={`ghost-btn ${mode === 'offline' ? 'active' : ''}`} onClick={() => setMode('offline')}>
-            Ник (Offline)
+        <div className="modal-actions" style={{ justifyContent: 'flex-start' }}>
+          <button type="button" className="ghost-btn inline" onClick={() => setMode('offline')}>
+            Оффлайн-ник
           </button>
-          <button className={`ghost-btn ${mode === 'elyby' ? 'active' : ''}`} onClick={() => setMode('elyby')}>
+          <button type="button" className="ghost-btn inline" onClick={() => setMode('elyby')}>
             Ely.by
           </button>
         </div>
 
         {mode === 'offline' ? (
-          <div className="field">
-            <label htmlFor="nick">Игровой ник</label>
+          <div className="field" style={{ marginTop: 12 }}>
+            <div className="field-label-row">
+              <label htmlFor="nick">Игровой ник</label>
+            </div>
             <input
               id="nick"
               value={nickname}
@@ -65,12 +65,16 @@ export function AccountModal({ initialNickname, onClose, onOffline, onElyby }: P
           </div>
         ) : (
           <>
-            <div className="field">
-              <label htmlFor="ely-user">Ely.by логин / email</label>
+            <div className="field" style={{ marginTop: 12 }}>
+              <div className="field-label-row">
+                <label htmlFor="ely-user">Ely.by логин / email</label>
+              </div>
               <input id="ely-user" value={username} onChange={(e) => setUsername(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="ely-pass">Пароль</label>
+              <div className="field-label-row">
+                <label htmlFor="ely-pass">Пароль</label>
+              </div>
               <input
                 id="ely-pass"
                 type="password"
@@ -84,13 +88,11 @@ export function AccountModal({ initialNickname, onClose, onOffline, onElyby }: P
         {error && <div className="error-box">{error}</div>}
 
         <div className="modal-actions">
-          <button className="ghost-btn" onClick={onClose} disabled={busy}>
+          <button type="button" className="ghost-btn inline" onClick={onClose} disabled={busy}>
             Отмена
           </button>
-          <button className="play-btn" style={{ width: 'auto', padding: '12px 18px' }} disabled={busy} onClick={() => void submit()}>
-            <div className="play-copy">
-              <strong style={{ fontSize: 14, letterSpacing: '0.04em' }}>{busy ? '…' : 'Сохранить'}</strong>
-            </div>
+          <button type="button" className="bevel-btn" style={{ width: 'auto' }} disabled={busy} onClick={() => void submit()}>
+            {busy ? '…' : 'Сохранить'}
           </button>
         </div>
       </div>

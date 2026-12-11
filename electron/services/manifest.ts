@@ -16,7 +16,8 @@ const FALLBACK: LauncherManifest = {
   latestLauncherVersion: '0.1.0',
   downloads: {},
   links: {
-    discord: 'https://discord.gg/7zqnTUaDm2',
+    telegram: 'https://t.me/aeronautics_ikaria',
+    discord: 'https://discord.gg/V3EeEhxYqg',
     wiki: 'https://poligorn.github.io/MC-Ikaria/',
   },
 }

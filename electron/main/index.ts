@@ -2,7 +2,10 @@ import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import {
   bootstrapPresence,
+  cancelPlay,
   checkUpdateBanner,
+  chooseGameFolder,
+  clearProfile,
   copyDiagnostics,
   fetchNews,
   getState,
@@ -29,7 +32,7 @@ function createWindow(): void {
     minWidth: 1100,
     minHeight: 640,
     title: 'Ikaria Launcher',
-    backgroundColor: '#1a1d23',
+    backgroundColor: '#111820',
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -55,6 +58,7 @@ function registerIpc(): void {
   ipcMain.handle('app:updateSettings', (_e, patch: Partial<LauncherSettings>) => updateSettings(patch))
   ipcMain.handle('auth:setOffline', (_e, nickname: string) => setOfflineNickname(nickname))
   ipcMain.handle('auth:elyby', (_e, username: string, password: string) => loginElyby(username, password))
+  ipcMain.handle('auth:clear', () => clearProfile())
   ipcMain.handle('server:ping', () => refreshServerStatus())
   ipcMain.handle('news:fetch', () => fetchNews())
   ipcMain.handle('update:check', () => checkUpdateBanner())
@@ -62,10 +66,12 @@ function registerIpc(): void {
     await play(mainWindow)
     return getState()
   })
+  ipcMain.handle('play:cancel', () => cancelPlay())
   ipcMain.handle('pack:repair', async () => {
     await repairPack(mainWindow)
     return getState()
   })
+  ipcMain.handle('game:chooseFolder', () => chooseGameFolder(mainWindow))
   ipcMain.handle('diagnostics:copy', async () => {
     const text = await copyDiagnostics()
     clipboard.writeText(text)

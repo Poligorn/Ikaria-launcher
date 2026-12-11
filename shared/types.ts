@@ -123,6 +123,8 @@ export interface SyncProgress {
   current: number
   total: number
   detail?: string
+  /** 0–100 overall pipeline percent when available */
+  percent?: number
   error?: string
 }
 

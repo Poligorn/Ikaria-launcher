@@ -10,13 +10,15 @@ import type {
   UpdateBanner,
 } from '@shared/types'
 import { DEFAULT_SETTINGS, LAUNCHER_VERSION } from '@shared/types'
-import { GearBulbIcon, NewsIcon, PlayIcon, SettingsIcon } from './icons'
+import { cleanIpcErrorMessage } from '@shared/http'
+import { DiscordIcon, HomeIcon, SettingsIcon, TelegramIcon } from './icons'
 import { AccountModal } from './components/AccountModal'
-import { PlayPage } from './pages/PlayPage'
-import { NewsPage } from './pages/NewsPage'
+import { SkyStage } from './components/SkyStage'
+import { HomePage } from './pages/HomePage'
+import { InstallPage } from './pages/InstallPage'
 import { SettingsPage } from './pages/SettingsPage'
 
-type Tab = 'play' | 'news' | 'settings'
+type Tab = 'home' | 'settings' | 'install'
 
 interface AppState {
   settings: LauncherSettings
@@ -31,28 +33,29 @@ interface AppState {
   } | null
   launcherVersion: string
   busy: boolean
+  gamePath?: string
+  gameRoot?: string
 }
 
 const fallbackManifest: LauncherManifest = {
   schemaVersion: 1,
   server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria Online RU' },
-  pack: {
-    stable: '',
-    dev: '',
-    defaultChannel: 'dev',
-  },
+  pack: { stable: '', dev: '', defaultChannel: 'dev' },
   newsUrl: '',
   minLauncherVersion: '0.1.0',
   latestLauncherVersion: '0.1.0',
   downloads: {},
   links: {
-    discord: 'https://discord.gg/7zqnTUaDm2',
+    telegram: 'https://t.me/aeronautics_ikaria',
+    discord: 'https://discord.gg/V3EeEhxYqg',
     wiki: 'https://poligorn.github.io/MC-Ikaria/',
   },
 }
 
+const INSTALL_PHASES = new Set(['java', 'minecraft', 'neoforge', 'pack', 'launch', 'manifest'])
+
 export default function App() {
-  const [tab, setTab] = useState<Tab>('play')
+  const [tab, setTab] = useState<Tab>('home')
   const [state, setState] = useState<AppState>({
     settings: DEFAULT_SETTINGS,
     profile: null,
@@ -61,13 +64,17 @@ export default function App() {
     launcherVersion: LAUNCHER_VERSION,
     busy: false,
   })
-  const [server, setServer] = useState<ServerStatus>({ online: false, checkedAt: new Date().toISOString() })
+  const [server, setServer] = useState<ServerStatus>({
+    online: false,
+    checkedAt: new Date().toISOString(),
+  })
   const [news, setNews] = useState<NewsFeed>({ updatedAt: '', items: [] })
   const [progress, setProgress] = useState<SyncProgress>({
     phase: 'idle',
-    label: 'Сборка актуальна',
+    label: 'Готово',
     current: 0,
-    total: 0,
+    total: 5,
+    percent: 0,
   })
   const [update, setUpdate] = useState<UpdateBanner>({ available: false })
   const [accountOpen, setAccountOpen] = useState(false)
@@ -85,7 +92,18 @@ export default function App() {
       setUpdate(await api.checkUpdate())
     })()
 
-    const off = api.onSyncProgress((p) => setProgress(p))
+    const off = api.onSyncProgress((p) => {
+      setProgress(p)
+      if (INSTALL_PHASES.has(p.phase) || p.phase === 'error') {
+        setTab('install')
+      }
+      if (p.phase === 'running') {
+        window.setTimeout(() => setTab('home'), 800)
+      }
+      if (p.phase === 'idle' && p.label === 'Отменено') {
+        setTab('home')
+      }
+    })
     const pingTimer = window.setInterval(() => {
       void api.pingServer().then(setServer)
     }, 30000)
@@ -95,26 +113,17 @@ export default function App() {
     }
   }, [])
 
-  const latestNews: NewsItem | undefined = news.items[0]
+  const installing = useMemo(
+    () => state.busy || INSTALL_PHASES.has(progress.phase),
+    [state.busy, progress.phase],
+  )
 
-  const playLabel = useMemo(() => {
-    switch (progress.phase) {
-      case 'java':
-      case 'minecraft':
-      case 'neoforge':
-      case 'pack':
-      case 'manifest':
-        return { title: 'ОБНОВЛЕНИЕ', sub: progress.label }
-      case 'launch':
-        return { title: 'ЗАПУСК…', sub: progress.label }
-      case 'running':
-        return { title: 'ИГРА ЗАПУЩЕНА', sub: 'Можно свернуть лаунчер' }
-      case 'error':
-        return { title: 'ПОВТОРИТЬ', sub: 'Нажмите, чтобы попробовать снова' }
-      default:
-        return { title: 'ИГРАТЬ', sub: 'Автообновление и вход на сервер' }
-    }
-  }, [progress])
+  const accountType =
+    state.profile?.provider === 'elyby'
+      ? 'Ely.by'
+      : state.profile
+        ? 'Оффлайн-ник'
+        : 'Нет аккаунта'
 
   async function refreshState() {
     const s = (await window.ikaria.getState()) as AppState
@@ -127,11 +136,22 @@ export default function App() {
       setAccountOpen(true)
       return
     }
+    setTab('install')
+    setProgress({
+      phase: 'manifest',
+      label: 'Готовим…',
+      current: 1,
+      total: 5,
+      percent: 2,
+      detail: '1 из 5 · Java 21',
+    })
     try {
       await window.ikaria.play()
       await refreshState()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      const message = cleanIpcErrorMessage(err)
+      setError(message)
+      setProgress((p) => ({ ...p, phase: 'error', error: message, label: 'Ошибка' }))
     }
   }
 
@@ -152,32 +172,70 @@ export default function App() {
     setState((s) => ({ ...s, settings: next }))
   }
 
-  const packVersion = state.installed?.packVersion ?? '—'
-  const files = state.installed?.files
+  async function logout() {
+    await window.ikaria.clearProfile()
+    await refreshState()
+  }
+
+  function openNews(item: NewsItem) {
+    if (item.url) void window.ikaria.openExternal(item.url)
+  }
+
+  const telegram = state.manifest.links.telegram || 'https://t.me/aeronautics_ikaria'
+  const discord = state.manifest.links.discord || 'https://discord.gg/V3EeEhxYqg'
+  const gamePath = state.gamePath || state.gameRoot || '—'
+
+  if (tab === 'install') {
+    return (
+      <div className="app-shell install-shell">
+        <SkyStage className="install-stage">
+          <InstallPage
+            progress={progress}
+            installing={installing && progress.phase !== 'error'}
+            onBack={() => {
+              setTab('home')
+              if (progress.phase === 'error') setError(progress.error ?? error)
+            }}
+            onCancel={() => {
+              if (installing && progress.phase !== 'error') {
+                void window.ikaria.cancelPlay()
+              } else {
+                setTab('home')
+              }
+            }}
+          />
+        </SkyStage>
+        {accountOpen && (
+          <AccountModal
+            initialNickname={state.settings.nickname}
+            onClose={() => setAccountOpen(false)}
+            onOffline={saveOffline}
+            onElyby={saveElyby}
+          />
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">
-            <GearBulbIcon />
-          </div>
-          <div>
-            <h1>Aeronautics Ikaria</h1>
-            <p>Лаунчер · Online</p>
-          </div>
+        <div className="brand-block">
+          <h1 className="brand-title">IKARIA</h1>
+          <p className="brand-sub">Aeronautics</p>
         </div>
 
         <nav className="nav">
-          <button className={`nav-btn ${tab === 'play' ? 'active' : ''}`} onClick={() => setTab('play')}>
-            <PlayIcon />
-            <span>Играть</span>
-          </button>
-          <button className={`nav-btn ${tab === 'news' ? 'active' : ''}`} onClick={() => setTab('news')}>
-            <NewsIcon />
-            <span>Новости</span>
+          <button
+            type="button"
+            className={`nav-btn ${tab === 'home' ? 'active' : ''}`}
+            onClick={() => setTab('home')}
+          >
+            <HomeIcon />
+            <span>Главная</span>
           </button>
           <button
+            type="button"
             className={`nav-btn ${tab === 'settings' ? 'active' : ''}`}
             onClick={() => setTab('settings')}
           >
@@ -186,98 +244,106 @@ export default function App() {
           </button>
         </nav>
 
-        <div className="section-label">Сообщество</div>
-        <div className="community">
-          {state.manifest.links.telegram && (
-            <button type="button" onClick={() => void window.ikaria.openExternal(state.manifest.links.telegram!)}>
-              <span>Telegram</span>
-            </button>
-          )}
-          {state.manifest.links.discord && (
-            <button type="button" onClick={() => void window.ikaria.openExternal(state.manifest.links.discord!)}>
-              <span>Discord</span>
-            </button>
-          )}
-          {state.manifest.links.wiki && (
-            <button type="button" onClick={() => void window.ikaria.openExternal(state.manifest.links.wiki!)}>
-              <span>Вики</span>
-            </button>
-          )}
+        <div className="social-block">
+          <button
+            type="button"
+            className="social-btn"
+            onClick={() => void window.ikaria.openExternal(telegram)}
+          >
+            <TelegramIcon />
+            <span>Telegram</span>
+          </button>
+          <button
+            type="button"
+            className="social-btn"
+            onClick={() => void window.ikaria.openExternal(discord)}
+          >
+            <DiscordIcon />
+            <span>Discord</span>
+          </button>
         </div>
 
-        <div className="sidebar-meta">
-          <strong>Сборка: Aeronautics Ikaria</strong>
-          NeoForge {state.installed?.minecraft ?? '1.21.1'} · Java 21
-          <br />
-          {files ? `${files} файлов` : '147 модов'} · ОЗУ {state.settings.memoryGb} ГБ
-          <br />
-          Лаунчер v{state.launcherVersion}
+        <div className="account-card">
+          <div className="account-row">
+            <div className="avatar" aria-hidden />
+            <div className="account-meta">
+              <strong>{state.profile?.name ?? 'Гость'}</strong>
+              <span>{accountType}</span>
+            </div>
+          </div>
+          <div className="account-actions">
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={() => (state.profile ? void logout() : setAccountOpen(true))}
+            >
+              <span className="label">{state.profile ? 'Выйти' : 'Сменить'}</span>
+            </button>
+            {state.profile && (
+              <button
+                type="button"
+                className="ghost-btn"
+                style={{ marginTop: 6 }}
+                onClick={() => setAccountOpen(true)}
+              >
+                <span className="label">Сменить</span>
+              </button>
+            )}
+          </div>
         </div>
       </aside>
 
-      <main className="main">
+      <SkyStage>
         {update.available && (
           <div className="update-banner">
             <span>{update.message}</span>
             {update.downloadUrl && (
-              <button className="ghost-btn" onClick={() => void window.ikaria.openExternal(update.downloadUrl!)}>
-                Скачать .dmg / установщик
+              <button
+                type="button"
+                className="ghost-btn inline"
+                onClick={() => void window.ikaria.openExternal(update.downloadUrl!)}
+              >
+                Скачать
               </button>
             )}
           </div>
         )}
 
-        <div className="topbar">
-          <div className={`status-pill ${server.online ? 'online' : ''}`}>
-            <span className="dot" />
-            <span>
-              {server.online && server.players
-                ? `Онлайн: ${server.players.online}/${server.players.max}`
-                : 'Сервер недоступен'}
-            </span>
-            <span>· сборка v{packVersion}</span>
-          </div>
-
-          <div className="profile-card">
-            <div className="avatar" aria-hidden />
-            <div className="profile-meta">
-              <strong>{state.profile?.name ?? 'Гость'}</strong>
-              <span className={`badge ${state.profile?.provider === 'elyby' ? '' : 'offline'}`}>
-                {state.profile?.provider === 'elyby' ? 'ELY.BY' : 'OFFLINE'}
-              </span>
-            </div>
-            <button className="ghost-btn" onClick={() => setAccountOpen(true)}>
-              Сменить
-            </button>
-          </div>
-        </div>
-
-        {tab === 'play' && (
-          <PlayPage
-            progress={progress}
-            playLabel={playLabel}
-            busy={state.busy || ['java', 'minecraft', 'neoforge', 'pack', 'launch', 'manifest'].includes(progress.phase)}
-            installed={state.installed}
-            latestNews={latestNews}
+        {tab === 'home' && (
+          <HomePage
+            server={server}
+            news={news.items}
+            packVersion={state.installed?.packVersion}
+            minecraft={state.installed?.minecraft}
+            neoforge={state.installed?.neoforge}
             error={error}
+            busy={installing}
             onPlay={() => void handlePlay()}
-            onOpenNews={() => setTab('news')}
+            onOpenNews={openNews}
           />
         )}
-        {tab === 'news' && <NewsPage news={news} />}
+
         {tab === 'settings' && (
           <SettingsPage
             settings={state.settings}
+            gamePath={gamePath}
             onChange={(patch) => void patchSettings(patch)}
-            onRepair={() => void window.ikaria.repairPack().then(refreshState)}
+            onChooseFolder={() =>
+              void window.ikaria.chooseGameFolder().then(async (path) => {
+                if (path) await refreshState()
+              })
+            }
+            onRepair={() =>
+              void window.ikaria.repairPack().then(() => {
+                setTab('install')
+                return refreshState()
+              })
+            }
             onCopyDiagnostics={() => void window.ikaria.copyDiagnostics()}
+            onDone={() => setTab('home')}
           />
         )}
-
-        <div className="footer-note">
-          mc-asi.online · Offline / Ely.by · Не является официальным продуктом Mojang / Microsoft
-        </div>
-      </main>
+      </SkyStage>
 
       {accountOpen && (
         <AccountModal

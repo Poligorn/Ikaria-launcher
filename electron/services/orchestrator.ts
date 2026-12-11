@@ -1,5 +1,6 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, dialog } from 'electron'
 import { createOfflineProfile, createElybyProfile, validateNickname } from '../../shared/auth'
+import { fetchTextWithRetry } from '../../shared/http'
 import {
   DEFAULT_SETTINGS,
   LAUNCHER_VERSION,
@@ -20,6 +21,7 @@ import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
 import { buildDiagnosticsReport, formatDiagnostics } from './diagnostics'
 import { emptyNewsFeed, parseNewsFeed } from '../../shared/news'
 import { parsePackToml } from '../../shared/packwiz'
+import { getGameRoot, getInstanceDir } from './paths'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
@@ -28,6 +30,15 @@ import { arch, platform } from 'node:os'
 let settings: LauncherSettings = { ...DEFAULT_SETTINGS }
 let profile: PlayerProfile | null = null
 let busy = false
+let playAbort: AbortController | null = null
+
+const STAGE_LABELS = [
+  'Java 21',
+  'Minecraft 1.21.1',
+  'NeoForge',
+  'Моды сборки',
+  'Подготовка запуска',
+] as const
 
 function emit(win: BrowserWindow | null, channel: string, payload: unknown): void {
   win?.webContents.send(channel, payload)
@@ -35,6 +46,35 @@ function emit(win: BrowserWindow | null, channel: string, payload: unknown): voi
 
 function progress(win: BrowserWindow | null, p: SyncProgress): void {
   emit(win, 'sync:progress', p)
+}
+
+function phaseForStage(stageIndex: number): SyncProgress['phase'] {
+  if (stageIndex <= 1) return 'java'
+  if (stageIndex === 2) return 'minecraft'
+  if (stageIndex === 3) return 'neoforge'
+  if (stageIndex === 4) return 'pack'
+  return 'launch'
+}
+
+function stageProgress(
+  win: BrowserWindow | null,
+  stageIndex: number,
+  label: string,
+  detail?: string,
+  fraction = 0,
+): void {
+  const total = STAGE_LABELS.length
+  const current = Math.min(total, Math.max(1, stageIndex))
+  const pctBase = ((current - 1) / total) * 100
+  const percent = Math.min(99, Math.round(pctBase + (fraction * 100) / total))
+  progress(win, {
+    phase: phaseForStage(stageIndex),
+    label,
+    current,
+    total,
+    percent,
+    detail: detail ?? `${current} из ${total} · ${STAGE_LABELS[current - 1]}`,
+  })
 }
 
 export function initOrchestrator(): void {
@@ -58,6 +98,9 @@ export function getState() {
     installed,
     launcherVersion: LAUNCHER_VERSION,
     busy,
+    gamePath: getInstanceDir(settings.gameDir),
+    gameRoot: getGameRoot(settings.gameDir),
+    stageLabels: [...STAGE_LABELS],
   }
 }
 
@@ -89,6 +132,11 @@ export async function loginElyby(username: string, password: string): Promise<Pl
   return p
 }
 
+export function clearProfile(): LauncherSettings {
+  profile = null
+  return updateSettings({ nickname: '', authProvider: 'offline', elybyUsername: undefined })
+}
+
 export async function refreshServerStatus() {
   const m = getManifest()
   return pingMinecraftServer(m.server.host, m.server.port)
@@ -97,8 +145,8 @@ export async function refreshServerStatus() {
 export async function fetchNews() {
   const m = getManifest()
   try {
-    const res = await fetch(m.newsUrl, { signal: AbortSignal.timeout(8000) })
-    if (res.ok) return parseNewsFeed(await res.json())
+    const text = await fetchTextWithRetry(m.newsUrl, { retries: 3, signal: AbortSignal.timeout(8000) })
+    return parseNewsFeed(JSON.parse(text))
   } catch {
     /* fallback */
   }
@@ -140,38 +188,37 @@ export async function checkUpdateBanner(): Promise<UpdateBanner> {
   }
 }
 
+export function cancelPlay(): boolean {
+  if (!playAbort) return false
+  playAbort.abort()
+  return true
+}
+
 export async function play(win: BrowserWindow | null): Promise<void> {
   if (busy) throw new Error('Уже выполняется подготовка')
   if (!profile) throw new Error('Сначала укажите игровой ник')
 
   busy = true
+  playAbort = new AbortController()
+  const { signal } = playAbort
   const manifest = getManifest()
   try {
-    progress(win, { phase: 'manifest', label: 'Читаем манифест…', current: 0, total: 5 })
+    stageProgress(win, 1, 'Проверяем Java 21…', undefined, 0.1)
     await refreshManifest()
 
-    progress(win, { phase: 'java', label: 'Проверяем Java 21…', current: 1, total: 5 })
     const javaPath = await ensureJava21({
       customPath: settings.javaPath,
       gameDir: settings.gameDir,
-      onProgress: (p) =>
-        progress(win, {
-          phase: 'java',
-          label: p.label,
-          current: 1,
-          total: 5,
-          detail: p.phase,
-        }),
+      onProgress: (p) => stageProgress(win, 1, p.label, p.phase, p.phase === 'done' ? 1 : 0.5),
     })
+    if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
 
     const channel = settings.packChannel
     const packUrl = channel === 'dev' ? getManifest().pack.dev : getManifest().pack.stable
 
-    // Peek pack.toml for versions before full sync
-    progress(win, { phase: 'minecraft', label: 'Готовим игру…', current: 2, total: 5 })
-    const packRes = await fetch(packUrl)
-    if (!packRes.ok) throw new Error(`Не удалось загрузить pack.toml (${packRes.status})`)
-    const pack = parsePackToml(await packRes.text())
+    stageProgress(win, 2, 'Готовим Minecraft…', undefined, 0.15)
+    const packToml = await fetchTextWithRetry(packUrl, { signal, retries: 5 })
+    const pack = parsePackToml(packToml)
     if (!pack.versions.neoforge) throw new Error('В pack.toml нет versions.neoforge')
 
     const installed = await ensureMinecraftAndNeoForge({
@@ -179,38 +226,37 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       neoforge: pack.versions.neoforge,
       javaPath,
       gameDir: settings.gameDir,
-      onProgress: (p) =>
-        progress(win, {
-          phase: p.label.includes('NeoForge') ? 'neoforge' : 'minecraft',
-          label: p.label,
-          current: 2,
-          total: 5,
-          detail: p.detail,
-        }),
+      onProgress: (p) => {
+        const neo = /neoforge/i.test(p.label)
+        stageProgress(
+          win,
+          neo ? 3 : 2,
+          p.label,
+          p.detail,
+          Math.min(1, p.current / Math.max(p.total, 1)),
+        )
+      },
     })
+    if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
 
-    progress(win, { phase: 'pack', label: 'Синхронизируем сборку…', current: 3, total: 5 })
+    stageProgress(win, 4, 'Синхронизируем сборку…', undefined, 0.05)
     const sync = await syncPackwiz({
       packTomlUrl: packUrl,
       gameDir: settings.gameDir,
       allowCustomMods: settings.allowCustomMods,
+      signal,
       onProgress: (p) =>
-        progress(win, {
-          phase: 'pack',
-          label: p.label,
-          current: 3,
-          total: 5,
-          detail: p.detail ? `${p.current}/${p.total} · ${p.detail}` : `${p.current}/${p.total}`,
-        }),
+        stageProgress(
+          win,
+          4,
+          p.label,
+          p.detail ? `${p.current}/${p.total} · ${p.detail}` : `${p.current}/${p.total}`,
+          Math.min(1, p.current / Math.max(p.total, 1)),
+        ),
     })
+    if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
 
-    progress(win, {
-      phase: 'launch',
-      label: 'Запускаем игру…',
-      current: 4,
-      total: 5,
-      detail: sync.pack.version,
-    })
+    stageProgress(win, 5, 'Запускаем игру…', sync.pack.version, 0.7)
 
     const host = settings.quickPlay
       ? `${manifest.server.host}${
@@ -227,37 +273,85 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       gameDir: settings.gameDir,
     })
 
-    progress(win, { phase: 'running', label: 'Игра запущена', current: 5, total: 5 })
+    progress(win, {
+      phase: 'running',
+      label: 'Игра запущена',
+      current: 5,
+      total: 5,
+      percent: 100,
+      detail: 'Игра запущена',
+    })
     const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
     await setLauncherPresence(manifest, status, 'game')
   } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      progress(win, {
+        phase: 'idle',
+        label: 'Отменено',
+        current: 0,
+        total: 5,
+        percent: 0,
+        detail: 'Отменено пользователем',
+      })
+      return
+    }
     const message = err instanceof Error ? err.message : String(err)
-    progress(win, { phase: 'error', label: 'Ошибка', current: 0, total: 1, error: message })
+    progress(win, {
+      phase: 'error',
+      label: 'Ошибка',
+      current: 0,
+      total: 5,
+      percent: 0,
+      error: message,
+    })
     throw err
   } finally {
     busy = false
+    playAbort = null
   }
 }
 
 export async function repairPack(win: BrowserWindow | null): Promise<void> {
   const channel = settings.packChannel
   const packUrl = channel === 'dev' ? getManifest().pack.dev : getManifest().pack.stable
-  progress(win, { phase: 'pack', label: 'Чиним сборку…', current: 0, total: 1 })
+  progress(win, { phase: 'pack', label: 'Чиним сборку…', current: 4, total: 5 })
   await syncPackwiz({
     packTomlUrl: packUrl,
     gameDir: settings.gameDir,
     allowCustomMods: settings.allowCustomMods,
     repair: true,
     onProgress: (p) =>
-      progress(win, {
-        phase: 'pack',
-        label: p.label,
-        current: p.current,
-        total: Math.max(p.total, 1),
-        detail: p.detail,
-      }),
+      stageProgress(
+        win,
+        4,
+        p.label,
+        p.detail,
+        Math.min(1, p.current / Math.max(p.total, 1)),
+      ),
   })
-  progress(win, { phase: 'idle', label: 'Сборка починена', current: 1, total: 1 })
+  progress(win, {
+    phase: 'idle',
+    label: 'Сборка починена',
+    current: 5,
+    total: 5,
+    percent: 100,
+  })
+}
+
+export async function chooseGameFolder(win: BrowserWindow | null): Promise<string | null> {
+  const opts = {
+    title: 'Папка игры',
+    properties: ['openDirectory', 'createDirectory'] as Array<
+      'openDirectory' | 'createDirectory'
+    >,
+    defaultPath: getGameRoot(settings.gameDir),
+  }
+  const result = win
+    ? await dialog.showOpenDialog(win, opts)
+    : await dialog.showOpenDialog(opts)
+  if (result.canceled || !result.filePaths[0]) return null
+  updateSettings({ gameDir: result.filePaths[0] })
+  return result.filePaths[0]
 }
 
 export async function copyDiagnostics(): Promise<string> {

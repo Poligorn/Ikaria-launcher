@@ -1,121 +1,147 @@
 import type { LauncherSettings } from '@shared/types'
 import { MIN_MEMORY_GB } from '@shared/types'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 interface Props {
   settings: LauncherSettings
+  gamePath: string
   onChange: (patch: Partial<LauncherSettings>) => void
+  onChooseFolder: () => void
   onRepair: () => void
   onCopyDiagnostics: () => void
+  onDone: () => void
 }
 
-export function SettingsPage({ settings, onChange, onRepair, onCopyDiagnostics }: Props) {
+export function SettingsPage({
+  settings,
+  gamePath,
+  onChange,
+  onChooseFolder,
+  onRepair,
+  onCopyDiagnostics,
+  onDone,
+}: Props) {
   const [copied, setCopied] = useState(false)
+  const fill = useMemo(() => {
+    const min = MIN_MEMORY_GB
+    const max = 16
+    return `${((settings.memoryGb - min) / (max - min)) * 100}%`
+  }, [settings.memoryGb])
 
   return (
-    <section className="panel">
-      <h2>Настройки</h2>
-      <p className="lead">Память, канал сборки, Discord RPC и диагностика для поддержки.</p>
+    <div className="settings-wrap">
+      <div className="settings-panel">
+        <h2>Настройки</h2>
 
-      <div className="field">
-        <label htmlFor="memory">Оперативная память (ГБ), минимум {MIN_MEMORY_GB}</label>
-        <input
-          id="memory"
-          type="number"
-          min={MIN_MEMORY_GB}
-          max={32}
-          value={settings.memoryGb}
-          onChange={(e) => onChange({ memoryGb: Number(e.target.value) })}
-        />
-      </div>
-
-      <div className="field">
-        <label htmlFor="channel">Канал сборки</label>
-        <select
-          id="channel"
-          value={settings.packChannel}
-          onChange={(e) => onChange({ packChannel: e.target.value as 'stable' | 'dev' })}
-        >
-          <option value="stable">Stable (main)</option>
-          <option value="dev">Тестовые сборки (dev)</option>
-        </select>
-      </div>
-
-      <div className="toggle-row">
-        <div>
-          <strong>Сразу заходить на сервер</strong>
-          <p>--quickPlayMultiplayer mc-asi.online</p>
+        <div className="field">
+          <div className="field-label-row">
+            <span>Память для игры</span>
+            <strong>{settings.memoryGb} ГБ</strong>
+          </div>
+          <input
+            className="slider"
+            style={{ ['--slider-fill' as string]: fill }}
+            type="range"
+            min={MIN_MEMORY_GB}
+            max={16}
+            step={1}
+            value={settings.memoryGb}
+            onChange={(e) => onChange({ memoryGb: Number(e.target.value) })}
+          />
+          <div className="field-hint">Рекомендуем 6–8 ГБ</div>
         </div>
-        <button
-          type="button"
-          className={`switch ${settings.quickPlay ? 'on' : ''}`}
-          onClick={() => onChange({ quickPlay: !settings.quickPlay })}
-          aria-label="Сразу заходить на сервер"
-        >
-          <span />
-        </button>
-      </div>
 
-      <div className="toggle-row">
-        <div>
-          <strong>Показывать статус в Discord</strong>
-          <p>Молчит, если Discord не запущен или Application ID пуст</p>
+        <div className="field">
+          <div className="field-label-row">
+            <span>Папка игры</span>
+          </div>
+          <div className="path-row">
+            <input readOnly value={gamePath} title={gamePath} />
+            <button type="button" className="ghost-btn inline" onClick={onChooseFolder}>
+              Изменить
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          className={`switch ${settings.discordRpc ? 'on' : ''}`}
-          onClick={() => onChange({ discordRpc: !settings.discordRpc })}
-          aria-label="Discord RPC"
-        >
-          <span />
-        </button>
-      </div>
 
-      <div className="toggle-row">
-        <div>
-          <strong>Разрешить свои моды</strong>
-          <p>Не удалять лишние .jar из mods/</p>
+        <div className="field">
+          <div className="field-label-row">
+            <label htmlFor="channel">Канал сборки</label>
+          </div>
+          <select
+            id="channel"
+            value={settings.packChannel}
+            onChange={(e) => onChange({ packChannel: e.target.value as 'stable' | 'dev' })}
+          >
+            <option value="stable">Stable (main)</option>
+            <option value="dev">Тестовые сборки (dev)</option>
+          </select>
         </div>
-        <button
-          type="button"
-          className={`switch ${settings.allowCustomMods ? 'on' : ''}`}
-          onClick={() => onChange({ allowCustomMods: !settings.allowCustomMods })}
-          aria-label="Свои моды"
-        >
-          <span />
-        </button>
-      </div>
 
-      <div className="field" style={{ marginTop: 18 }}>
-        <label htmlFor="discordAppId">Discord Application ID (необязательно)</label>
-        <input
-          id="discordAppId"
-          value={settings.discordApplicationId ?? ''}
-          placeholder="из Discord Developer Portal"
-          onChange={(e) => onChange({ discordApplicationId: e.target.value })}
-        />
-      </div>
+        <div className="toggle-row">
+          <div>
+            <strong>Сразу заходить на сервер</strong>
+            <p>--quickPlayMultiplayer mc-asi.online</p>
+          </div>
+          <button
+            type="button"
+            className={`switch ${settings.quickPlay ? 'on' : ''}`}
+            onClick={() => onChange({ quickPlay: !settings.quickPlay })}
+            aria-label="Сразу заходить на сервер"
+          >
+            <span />
+          </button>
+        </div>
 
-      <div className="modal-actions" style={{ justifyContent: 'flex-start', marginTop: 20 }}>
-        <button className="ghost-btn" onClick={onRepair}>
-          Починить сборку
-        </button>
-        <button
-          className="ghost-btn"
-          onClick={() => {
-            onCopyDiagnostics()
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-          }}
-        >
-          {copied ? 'Скопировано' : 'Скопировать отчёт'}
-        </button>
-      </div>
+        <div className="toggle-row">
+          <div>
+            <strong>Показывать статус в Discord</strong>
+            <p>Молчит, если Discord не запущен или Application ID пуст</p>
+          </div>
+          <button
+            type="button"
+            className={`switch ${settings.discordRpc ? 'on' : ''}`}
+            onClick={() => onChange({ discordRpc: !settings.discordRpc })}
+            aria-label="Discord RPC"
+          >
+            <span />
+          </button>
+        </div>
 
-      <p className="lead" style={{ marginTop: 28, fontSize: 12 }}>
-        Основано на библиотеках X Minecraft Launcher (@xmcl/*, MIT). Не является официальным продуктом
-        Mojang / Microsoft.
-      </p>
-    </section>
+        <div className="field" style={{ marginTop: 12 }}>
+          <div className="field-label-row">
+            <label htmlFor="discordAppId">Discord Application ID</label>
+          </div>
+          <input
+            id="discordAppId"
+            value={settings.discordApplicationId ?? ''}
+            placeholder="из Discord Developer Portal"
+            onChange={(e) => onChange({ discordApplicationId: e.target.value })}
+          />
+        </div>
+
+        <div className="modal-actions" style={{ justifyContent: 'flex-start' }}>
+          <button type="button" className="ghost-btn inline" onClick={onRepair}>
+            Починить сборку
+          </button>
+          <button
+            type="button"
+            className="ghost-btn inline"
+            onClick={() => {
+              onCopyDiagnostics()
+              setCopied(true)
+              window.setTimeout(() => setCopied(false), 2000)
+            }}
+          >
+            {copied ? 'Скопировано' : 'Скопировать отчёт'}
+          </button>
+        </div>
+
+        <div className="settings-actions">
+          <button type="button" className="bevel-btn" onClick={onDone}>
+            Готово
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

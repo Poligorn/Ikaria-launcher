@@ -10,12 +10,12 @@ files:
   - public/news.json
   - package.json
 extraResources:
-  - from: public/bg.jpg
-    to: bg.jpg
   - from: public/launcher.json
     to: launcher.json
   - from: public/news.json
     to: news.json
+  - from: public/ui
+    to: ui
 asar: true
 publish:
   - provider: github

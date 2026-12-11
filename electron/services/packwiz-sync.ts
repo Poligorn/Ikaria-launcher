@@ -21,6 +21,12 @@ import {
   parsePackToml,
   shouldPreserve,
 } from '../../shared/packwiz'
+import {
+  fetchTextWithRetry,
+  fetchWithRetry,
+  githubFriendlyConcurrency,
+  mapPool,
+} from '../../shared/http'
 import type { PackwizIndexEntry, PackwizMetaFile, PackwizPack } from '../../shared/types'
 import { getInstalledMetaPath, getInstanceDir } from './paths'
 
@@ -31,14 +37,16 @@ export interface PackSyncProgress {
   detail?: string
 }
 
+export interface PackSyncControls {
+  signal?: AbortSignal
+}
+
 function baseUrlFromPackTomlUrl(packTomlUrl: string): string {
   return packTomlUrl.replace(/\/pack\.toml$/i, '/')
 }
 
-async function fetchText(url: string): Promise<string> {
-  const res = await fetch(url, { redirect: 'follow' })
-  if (!res.ok) throw new Error(`HTTP ${res.status} для ${url}`)
-  return res.text()
+async function fetchText(url: string, signal?: AbortSignal): Promise<string> {
+  return fetchTextWithRetry(url, { signal, retries: 5 })
 }
 
 async function hashFile(path: string, algo: string): Promise<string> {
@@ -47,16 +55,21 @@ async function hashFile(path: string, algo: string): Promise<string> {
   return hash.digest('hex')
 }
 
-async function downloadToFile(url: string, dest: string): Promise<void> {
+async function downloadToFile(url: string, dest: string, signal?: AbortSignal): Promise<void> {
   mkdirSync(dirname(dest), { recursive: true })
   const tmp = `${dest}.part`
-  const res = await fetch(url, { redirect: 'follow' })
-  if (!res.ok || !res.body) {
-    throw new Error(`Скачивание не удалось: ${url} (${res.status})`)
+  try {
+    const res = await fetchWithRetry(url, {}, { signal, retries: 5 })
+    if (!res.body) {
+      throw new Error(`Скачивание не удалось: ${url} (пустой ответ)`)
+    }
+    const nodeStream = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
+    await pipeline(nodeStream, createWriteStream(tmp))
+    renameSync(tmp, dest)
+  } catch (err) {
+    rmSync(tmp, { force: true })
+    throw err
   }
-  const nodeStream = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
-  await pipeline(nodeStream, createWriteStream(tmp))
-  renameSync(tmp, dest)
 }
 
 function listLocalModJars(instanceDir: string): string[] {
@@ -74,7 +87,6 @@ function resolveMetaDownloadUrl(meta: PackwizMetaFile): string {
     const id = String(cf['file-id'])
     const a = id.slice(0, Math.max(0, id.length - 3)) || '0'
     const b = id.slice(-3).replace(/^0+/, '') || '0'
-    // filename unknown in URL path for forgecdn when only metadata — require url in meta
     throw new Error(
       `Нет прямого URL для ${meta.filename} (CurseForge file ${cf['file-id']}, path ${a}/${b})`,
     )
@@ -82,25 +94,25 @@ function resolveMetaDownloadUrl(meta: PackwizMetaFile): string {
   throw new Error(`Нет URL загрузки для ${meta.filename}`)
 }
 
-export async function loadPack(packTomlUrl: string): Promise<{ pack: PackwizPack; baseUrl: string }> {
-  const raw = await fetchText(packTomlUrl)
+export async function loadPack(
+  packTomlUrl: string,
+  signal?: AbortSignal,
+): Promise<{ pack: PackwizPack; baseUrl: string }> {
+  const raw = await fetchText(packTomlUrl, signal)
   const pack = parsePackToml(raw)
   return { pack, baseUrl: baseUrlFromPackTomlUrl(packTomlUrl) }
 }
 
-export async function loadIndex(baseUrl: string, pack: PackwizPack) {
+export async function loadIndex(baseUrl: string, pack: PackwizPack, signal?: AbortSignal) {
   const indexUrl = new URL(pack.index.file, baseUrl).toString()
-  const raw = await fetchText(indexUrl)
+  const raw = await fetchText(indexUrl, signal)
   return parseIndexToml(raw)
 }
 
-/**
- * Build the list of concrete files to place in the instance.
- * Metafiles (.pw.toml) expand to their jar targets with remote download URLs.
- */
 export async function expandClientFiles(
   baseUrl: string,
   entries: PackwizIndexEntry[],
+  signal?: AbortSignal,
 ): Promise<
   Array<{
     entry: PackwizIndexEntry
@@ -108,43 +120,51 @@ export async function expandClientFiles(
     source: { kind: 'pack' | 'remote'; url: string; hash: string; hashFormat: string }
   }>
 > {
-  const out: Array<{
-    entry: PackwizIndexEntry
-    destRel: string
-    source: { kind: 'pack' | 'remote'; url: string; hash: string; hashFormat: string }
-  }> = []
+  const clientEntries = entries.filter((e) => isClientSyncPath(e.file))
+  // Meta .pw.toml files also come from GitHub raw — keep concurrency low.
+  const sampleUrl = new URL(clientEntries[0]?.file ?? 'pack.toml', baseUrl).toString()
+  const concurrency = githubFriendlyConcurrency(sampleUrl, 4)
 
-  for (const entry of entries) {
-    if (!isClientSyncPath(entry.file)) continue
-    if (entry.metafile) {
-      const metaUrl = new URL(entry.file, baseUrl).toString()
-      const meta = parseMetaToml(await fetchText(metaUrl))
-      if (meta.side === 'server') continue
-      const destRel = metafileTargetPath(entry.file, meta)
-      out.push({
-        entry: { ...entry, file: destRel, hash: meta.download.hash, hashFormat: meta.download.hashFormat },
-        destRel,
-        source: {
-          kind: 'remote',
-          url: resolveMetaDownloadUrl(meta),
-          hash: meta.download.hash,
-          hashFormat: meta.download.hashFormat,
-        },
-      })
-    } else {
-      out.push({
+  const results = await mapPool(
+    clientEntries,
+    concurrency,
+    async (entry) => {
+      if (entry.metafile) {
+        const metaUrl = new URL(entry.file, baseUrl).toString()
+        const meta = parseMetaToml(await fetchText(metaUrl, signal))
+        if (meta.side === 'server') return null
+        const destRel = metafileTargetPath(entry.file, meta)
+        return {
+          entry: {
+            ...entry,
+            file: destRel,
+            hash: meta.download.hash,
+            hashFormat: meta.download.hashFormat,
+          },
+          destRel,
+          source: {
+            kind: 'remote' as const,
+            url: resolveMetaDownloadUrl(meta),
+            hash: meta.download.hash,
+            hashFormat: meta.download.hashFormat,
+          },
+        }
+      }
+      return {
         entry,
         destRel: entry.file,
         source: {
-          kind: 'pack',
+          kind: 'pack' as const,
           url: new URL(entry.file, baseUrl).toString(),
           hash: entry.hash,
           hashFormat: entry.hashFormat ?? 'sha256',
         },
-      })
-    }
-  }
-  return out
+      }
+    },
+    signal,
+  )
+
+  return results.filter((x): x is NonNullable<typeof x> => x != null)
 }
 
 export async function syncPackwiz(options: {
@@ -153,15 +173,15 @@ export async function syncPackwiz(options: {
   allowCustomMods?: boolean
   repair?: boolean
   onProgress?: (p: PackSyncProgress) => void
+  signal?: AbortSignal
 }): Promise<{ pack: PackwizPack; checked: number; downloaded: number; deleted: number }> {
   const instanceDir = getInstanceDir(options.gameDir)
   options.onProgress?.({ label: 'Читаем манифест сборки…', current: 0, total: 1 })
 
-  const { pack, baseUrl } = await loadPack(options.packTomlUrl)
-  const index = await loadIndex(baseUrl, pack)
-  const expanded = await expandClientFiles(baseUrl, index.files)
+  const { pack, baseUrl } = await loadPack(options.packTomlUrl, options.signal)
+  const index = await loadIndex(baseUrl, pack, options.signal)
+  const expanded = await expandClientFiles(baseUrl, index.files, options.signal)
 
-  // desired entries for diff (post-expansion)
   const desired: PackwizIndexEntry[] = expanded.map((e) => e.entry)
   const localHashes = new Map<string, string>()
 
@@ -169,7 +189,6 @@ export async function syncPackwiz(options: {
     const abs = join(instanceDir, item.destRel)
     if (!existsSync(abs)) continue
     if (shouldPreserve(item.entry, true) && !options.repair) {
-      // treat as up-to-date without hashing for preserve files
       localHashes.set(item.destRel, item.entry.hash)
       continue
     }
@@ -192,39 +211,49 @@ export async function syncPackwiz(options: {
     localExtraMods: extras,
   })
 
-  const downloadPlan = expanded.filter((e) =>
-    diff.toDownload.some((d) => d.file === e.destRel),
-  )
+  const downloadPlan = expanded.filter((e) => diff.toDownload.some((d) => d.file === e.destRel))
 
   const total = downloadPlan.length
   let downloaded = 0
+  const concurrency = downloadPlan.length
+    ? Math.min(
+        ...downloadPlan.map((item) => githubFriendlyConcurrency(item.source.url, 6)),
+        6,
+      )
+    : 1
 
-  for (const item of downloadPlan) {
-    options.onProgress?.({
-      label: 'Обновляем сборку…',
-      current: downloaded,
-      total: Math.max(total, 1),
-      detail: item.destRel,
-    })
-    const abs = join(instanceDir, item.destRel)
-    if (shouldPreserve(item.entry, existsSync(abs)) && !options.repair) {
+  await mapPool(
+    downloadPlan,
+    concurrency,
+    async (item) => {
+      if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+      const abs = join(instanceDir, item.destRel)
+      if (shouldPreserve(item.entry, existsSync(abs)) && !options.repair) {
+        downloaded++
+        options.onProgress?.({
+          label: 'Обновляем сборку…',
+          current: downloaded,
+          total: Math.max(total, 1),
+          detail: item.destRel,
+        })
+        return
+      }
+      await downloadToFile(item.source.url, abs, options.signal)
+      const actual = await hashFile(abs, item.source.hashFormat)
+      if (actual.toLowerCase() !== item.source.hash.toLowerCase()) {
+        rmSync(abs, { force: true })
+        throw new Error(`Хэш не совпал: ${item.destRel}`)
+      }
       downloaded++
-      continue
-    }
-    await downloadToFile(item.source.url, abs)
-    const actual = await hashFile(abs, item.source.hashFormat)
-    if (actual.toLowerCase() !== item.source.hash.toLowerCase()) {
-      rmSync(abs, { force: true })
-      throw new Error(`Хэш не совпал: ${item.destRel}`)
-    }
-    downloaded++
-    options.onProgress?.({
-      label: 'Обновляем сборку…',
-      current: downloaded,
-      total: Math.max(total, 1),
-      detail: item.destRel,
-    })
-  }
+      options.onProgress?.({
+        label: 'Обновляем сборку…',
+        current: downloaded,
+        total: Math.max(total, 1),
+        detail: item.destRel,
+      })
+    },
+    options.signal,
+  )
 
   let deleted = 0
   for (const rel of diff.toDelete) {
