@@ -778,6 +778,7 @@ button,
 }
 
 .log-panel {
+  position: relative;
   background: rgba(12, 18, 26, 0.82);
   border: 2px solid var(--border);
   box-shadow: 0 10px 0 rgba(0, 0, 0, 0.12);
@@ -787,6 +788,66 @@ button,
   min-width: 0;
   flex: 1;
   overflow: hidden;
+}
+
+/* User-resized: fixed height, bounded so the play card and layout always fit. */
+.log-panel.is-sized {
+  flex: none;
+  min-height: 110px;
+  max-height: min(520px, 55vh);
+}
+
+.play-stack {
+  justify-content: flex-end;
+}
+
+.log-resize-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  z-index: 2;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Grip: three short pixel bars, visible on hover / focus / drag. */
+.log-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 28px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-top: 1px solid var(--tan-dim);
+  border-bottom: 1px solid var(--tan-dim);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.log-panel:hover .log-resize-handle::after {
+  opacity: 0.35;
+}
+
+.log-resize-handle:hover::after,
+.log-resize-handle:focus-visible::after,
+.log-panel.is-resizing .log-resize-handle::after {
+  opacity: 1;
+  border-color: var(--tan);
+}
+
+.log-resize-handle:focus-visible {
+  outline: 1px solid var(--tan-dim);
+  outline-offset: -1px;
+}
+
+.log-panel.is-resizing,
+.log-panel.is-resizing * {
+  user-select: none;
+  cursor: ns-resize;
 }
 
 .log-panel-head {
