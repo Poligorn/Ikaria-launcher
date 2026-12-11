@@ -1,15 +1,124 @@
 {
-  "updatedAt": "2026-12-11T12:00:00.000Z",
+  "updatedAt": "2026-12-11T20:28:56.637Z",
   "items": [
     {
-      "id": "manual-winter-2026",
-      "title": "Зимние праздники на Икарии",
-      "summary": "Адвент-календарь, подарки и снег над островами — следите за анонсами в Discord и Telegram.",
-      "source": "manual",
-      "badge": "СОБЫТИЕ",
-      "publishedAt": "2026-12-11T09:00:00.000Z",
-      "readingMinutes": 2,
-      "url": "https://discord.gg/7zqnTUaDm2"
+      "id": "tg-100",
+      "title": "В данный момент мы усердно работаем над тем, чтобы сервер был отличным и вы хотели на нем играть, но сейчас наблюдаем сп",
+      "summary": "Мы общаемся со стримерами, блогерами и сами делаем ролики. 🗣️ Мы хотели бы спросить вас, что вам хотелось бы видеть на сервере? 👀 Возможно какой-то ивент…",
+      "body": "В данный момент мы усердно работаем над тем, чтобы сервер был отличным и вы хотели на нем играть, но сейчас наблюдаем спад интереса на фоне привлечения новых игроков. 🔥\n\nМы общаемся со стримерами, блогерами и сами делаем ролики. 🗣️\n\nМы хотели бы спросить вас, что вам хотелось бы видеть на сервере? 👀\n\nВозможно какой-то ивент или фишку - что-то, что возродило желание играть на сервере чаще. ❤️‍🔥\n\nБыли очень рады узнать ваше мнение по этому поводу. 🙏",
+      "url": "https://t.me/aeronautics_ikaria/100",
+      "image": "https://telegram.org/img/emoji/40/F09F94A5.png",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-12-07T11:45:09.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-99",
+      "title": "Вышло Зимнее обновление на сервере! 🎄",
+      "summary": "Снегопад, подарки каждый день и много чего ещё!",
+      "body": "Вышло Зимнее обновление на сервере! 🎄\n\nСнегопад, подарки каждый день и много чего ещё!",
+      "url": "https://t.me/aeronautics_ikaria/99",
+      "image": "https://cdn4.telesco.pe/file/YzWHtXjnO3d5bhYaqHrhd4pwrcB2iwNar9Jykni3zqRdiOrX42u6nZxWXJLg4UJE9MM05-f6hUpzEnnBZ3CrYEjagdDanLpUjDnDYHntvu4c-H2LLm5gYB_AZvwNBaArBuDrcHa5ffQelO-0zWxTrMD8KQvwh94YihqohJHpg9KjTeFgMSbEPAjiZ_xiPmauQVgQq42BRCr0Zh61BFLniH0xI7-vDhiLnCWCkGrx5mTDzLoab89N7WO_l5lMP56Jduz8f5CpglmFLh8KJ-cjjvenUoq2u-m5Sp7_aoOgy_8-xkBVzZgb3twBLuD094z_XJEod2s_xU7T3HIjgNR1qw.jpg",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-12-01T18:59:24.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-98",
+      "title": "За столь небольшое время к нам начало приходить всё больше и больше игроков. 🟥",
+      "summary": "Это не может нас не радовать! Спасибо вам большое за ваше внимание к нашему проекту. ❤️ Мы не стоим на месте и пусть громких анонсов и обновлений у нас пока…",
+      "body": "За столь небольшое время к нам начало приходить всё больше и больше игроков. 🟥\n\nЭто не может нас не радовать! Спасибо вам большое за ваше внимание к нашему проекту. ❤️\n\nМы не стоим на месте и пусть громких анонсов  и обновлений у нас пока не было, мы занимались полировкой и доработкой всего, что у нас уже было, чтобы играть вам было комфортнее и стабильнее:\n\n• Мы дописываем квесты по нашим механикам и собственным модификациям\n• Дорабатываем существующие скрипты\n• Исправляли баги\n• Переписываем баланс предметов и механик\n• А также пишем свои микро-моды для улучшения взаимодействия с миром.\n\nТакже многие заметили, что мы запустили таймер на TAB окне, который показывает ближайшее время до вайпа. Он назначен на 14 января.\n\nЭта дата станет анонсом полноценного запуска сервера с роликами, рекламой и продвижением. 🧊",
+      "url": "https://t.me/aeronautics_ikaria/98",
+      "image": "https://telegram.org/img/emoji/40/F09F9FA5.png",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-26T11:15:18.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-97",
+      "title": "А мы тут с интересными новостями... ❤️",
+      "summary": "Мы потихоньку перешли с активной разработки сервера, на его оптимизацию, доработок и создание различных событий на сервере. 📕 И первое с чего мы начнем - это…",
+      "body": "А мы тут с интересными новостями... ❤️\n\nМы потихоньку перешли с активной разработки сервера, на его оптимизацию, доработок и создание различных событий на сервере.  📕\n\nИ первое с чего мы начнем - это вайп диких земель. 🫧\n\nБудем раз в N времени делать сброс местности и генерации в диких землях, чтобы у вас был интерес исследовать их ещё раз.\n\nПока тестируем и думаем над переодичностью, как вы думаете раз в сколько времени нужно делать сброс? ⏰",
+      "url": "https://t.me/aeronautics_ikaria/97",
+      "image": "https://telegram.org/img/emoji/40/E29DA4.png",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-19T15:33:18.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-96",
+      "title": "Мы понимали, что рано или поздно это должно было произойти, всё-таки надеется на то, что все будут писать о найденных ош",
+      "summary": "Мы понимали, что рано или поздно это должно было произойти, всё-таки надеется на то, что все будут писать о найденных ошибках или багах - это роскошь, на…",
+      "body": "❗️ Впервые мы добрались до нарушений со стороны игроков и вынужденных ответных санкциях.\n\nМы понимали, что рано или поздно это должно было произойти, всё-таки надеется на то, что все будут писать о найденных ошибках или багах - это роскошь, на которую к сожалению рассчитывать не приходится. 🫡\n\nИгрок Varpanch неоднократно крал декоративные, дорогие блоки со стартового города с помощью нашей недоработки взаимодействия ключом из мода Create и по итогу нечестным путем получил чанки, механизмы и другие ресурсы, которые ускорили его развитие.\n\nУ нас нет особых правил, которые бы мешали вам играть и делать то, что вам вздумается, но всё-таки выявим одно -\n\nНе трогать, то что находится в пределах стартового города.\n\nЕсли вы обнаружили какой-то баг или проблему привата, то сообщите нам и мы вас отблагодарим валютой или другим ресурсом, в противном случае мы будем вынуждены лишать вас вещей, которые вы получили нечестным путем.\n\nСпасибо за внимание и понимание 🙂‍↕️",
+      "url": "https://t.me/aeronautics_ikaria/96",
+      "image": "https://telegram.org/img/emoji/40/E29D97.png",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-16T21:41:58.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-95",
+      "title": "Сервер снова доступен для игры. ✨️ Только перед этим обновитесь до 0.6.3",
+      "summary": "Сервер снова доступен для игры. ✨️ Только перед этим обновитесь до 0.6.3",
+      "body": "Сервер снова доступен для игры. ✨️ Только перед этим обновитесь до 0.6.3",
+      "url": "https://t.me/aeronautics_ikaria/95",
+      "image": "https://telegram.org/img/emoji/40/E29CA8.png",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-16T13:22:10.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-94",
+      "title": "Сервер на техническом обновлении сборки",
+      "summary": "Сервер на техническом обновлении сборки",
+      "body": "Сервер на техническом обновлении сборки",
+      "url": "https://t.me/aeronautics_ikaria/94",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-15T22:21:05.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-92",
+      "title": "Вышло новое обновление сборки!",
+      "summary": "0.6.3 добавляет несколько важных модов, в том числе и те, которые мы делали своими руками. Новые моды • Create Live Radio 1.0.2 — радио с живыми потоками. •…",
+      "body": "Вышло новое обновление сборки!\n\n0.6.3 добавляет несколько важных модов, в том числе и те, которые мы делали своими руками.\n\nНовые моды\n• Create Live Radio 1.0.2 — радио с живыми потоками.\n• Ikaria Sound Categories 1.1.2 — наш клиентский мод: отдельные ползунки громкости для радио, мелодий и проигрывателей, плюс быстрое отключение музыки для стримеров.\n• Create AeroPortals— переход кораблей Aeronautics через порталы.\n• Create Aeronautics Couriers - наша система курьреров с рангами, сложными заказами и с кучей фишек!\n• AeroWeather - новое погодное условие, а именно ветер!\n• Create Gunsmithing Aeronautcs Combat - небольшой наш мод, который добавляет совместимость оружия с конструкциями Sable\n\nОбновления\n• Wormhole Portals обновлён до 0.6.\n\nИсправления\n- Колесо эмоций Emotecraft перенесено с J, чтобы не мешать планшету Couriers.\n\nСкачать\nМожно на официальной платформе Modrinth или на нашем Github",
+      "url": "https://t.me/aeronautics_ikaria/92",
+      "image": "https://cdn4.telesco.pe/file/YTFG1anDkV39lXvh2qJTeQgmhYtMl8xoKSJ0FYeZ4_dCIxp33rPRgrgKb-SPaF2sw2Lc70KweDcfx-HNCJ_EKjje_OXKPztdCoTVeIcmqkAQz3l6oTvXLsb8Cm-Gw4hQPMUL-Rl_sRn45Ox8GIsy5hspGUsfyypQICU94_a4WQihFazFff7273dApXRyDn_APpY4UDLGf4Kgd_CwgyY4XI5CYZj12Qbk83AVXS8rNRw9JNfDetTLuJGqPJlgMrsPwrPmSRMROF09tfN0z3q-QpqUspzsu8jGrud7rDA8aRQNIY-86msPZg-Zf1pzg246ZPdLwIZLsoE3z9wrjEI4NA.jpg",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-15T13:02:39.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-91",
+      "title": "На MinecraftRating",
+      "summary": "Теперь есть возможность получить награду за голосование на нашем сервере. ⚙️ Выдаем по 1 шестеренке (1 алмаз) за каждый голос!",
+      "body": "На MinecraftRating\n\nТеперь есть возможность получить награду за голосование на нашем сервере. ⚙️\n\nВыдаем по 1 шестеренке (1 алмаз) за каждый голос!",
+      "url": "https://t.me/aeronautics_ikaria/91",
+      "image": "https://cdn4.telesco.pe/file/nY18LfERpdhm0onmfS0E4CBAmvIAj06S24lj46E_3zmW56zV6qH0FSv9DHPFvDuH-dnyvKgoOG3bFYq7_V1FjIEopXPFsPALI6T4uCi3Nb7ijTW350OjbPEdtDOPBgVQCW1DxeT3g0Oa6OE8SyDf0e2Lh9QLeaaqvBhYpVJ-3yP4jBvzpPhWZ_t7NE-ltr8mRxvyIECSH3vLdmQu-pQ2SxjBeySgfUp0Dn-6yrFoRLAbfF3BgwwJJiJkhMqPe96f3pi7aVPOgZLNGe8wu_Z8v2ZMOPFbkljbh6d900OAgEmnUp1-Z7lgZN2gorHJCr9WqWJJtwqBaHOVK1gfO74T0g.jpg",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-14T14:31:07.000Z",
+      "readingMinutes": 1
+    },
+    {
+      "id": "tg-90",
+      "title": "🗳️  Помогите Ikaria подняться в топ!",
+      "summary": "Каждый ваш голос поднимает сервер в рейтингах мониторингов, и новые игроки нас находят. Это займёт минуту в день: 🔹 HotMC 🔹 MinecraftRating 🔹…",
+      "body": "🗳️  Помогите Ikaria подняться в топ!\n\nКаждый ваш голос поднимает сервер в рейтингах мониторингов, и новые игроки нас находят. Это займёт минуту в день:\n\n🔹 HotMC\n🔹 MinecraftRating\n🔹 MonitoringMinecraft\n🔹 MCservers\n\nГолосовать можно раз в сутки на каждом сайте. Скоро за голоса начнём начислять монеты Numismatics! 💰\n\nБудет здорово, если ещё и оставите отзыв на мониторинге: живые отзывы сильно помогают новичкам выбрать сервер.\n\nСпасибо за вашу поддержку. На этих выходных обновим сборку и займемся продвижением",
+      "url": "https://t.me/aeronautics_ikaria/90",
+      "image": "https://cdn4.telesco.pe/file/eSdqiC-2IIlcGn0cTPWeQYSEcQcfpPFcsjNHQx6PTSc4h0je6Mev_c87m_JeOJAtJSg5Pm9o5TfOlYvsuGg6F0KpOULjFIhH5PVIsVroc4tDDalsUkvNcHHMO1nnG0DNBWlMh7asd7gKK5mk2P-87hczciesxK99BsW87O5SOikZJlL3xdZ5AU1MNMH9TpvgpMMzJO4t97HWl1bnVcu97JVQZ2em3PoqPOPGwc6gLMSe4cGDovoI8KQPS3Mcfts-kDmHXxeqNqWKXr7R8ICndOwoRSA216Fg-pztojBNLWvjjMnTJ9mByj6rHKaFcrtfYV8Df2ORySuDeY8isIjnnA.jpg",
+      "source": "telegram",
+      "badge": "TELEGRAM",
+      "publishedAt": "2026-11-13T14:49:46.000Z",
+      "readingMinutes": 1
     }
   ]
 }

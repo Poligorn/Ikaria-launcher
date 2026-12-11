@@ -51,8 +51,8 @@ window.ikaria = {
   async clearProfile(){ return (await this.getState()).settings },
   async pingServer(){ return { online:true, players:{ online:128, max:200 }, latencyMs:42, checkedAt:new Date().toISOString() } },
   async fetchNews(){ return { updatedAt:new Date().toISOString(), items:[
-    { id:'1', title:'Вайп и открытие нового мира', summary:'Готовим свежий сезон: новые острова, квесты и баланс Create Aeronautics.', source:'manual', publishedAt:'2027-01-14T12:00:00.000Z', badge:'СОБЫТИЕ' },
-    { id:'2', title:'Обновление сборки 0.6.3', summary:'NeoForge 21.1.250, фиксы полёта и квестов.', source:'discord', publishedAt:'2026-12-11T09:00:00.000Z' }
+    { id:'tg-100', title:'Сервер с успехом перешел на 0.6.2', summary:'Небольшие фиксы на сервере, но играть можно уже сейчас.', url:'https://t.me/aeronautics_ikaria/79', source:'telegram', publishedAt:'2026-10-12T12:43:49.000Z', badge:'TELEGRAM' },
+    { id:'tg-99', title:'Та самая долгожданная версия — 0.6.2', summary:'Оптимизация и комфорт: отказались от части модов в пользу стабильности.', url:'https://t.me/aeronautics_ikaria/76', source:'telegram', publishedAt:'2026-10-11T15:30:52.000Z', badge:'TELEGRAM' }
   ] } },
   async checkUpdate(){ return { available:false } },
   async play(){}, async cancelPlay(){ return true }, async repairPack(){}, async chooseGameFolder(){ return null },

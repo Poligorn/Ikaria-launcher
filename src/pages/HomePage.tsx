@@ -38,7 +38,7 @@ export function HomePage({
 }: Props) {
   const online = server.online
   const players = server.players
-  const items = news.slice(0, 4)
+  const items = news.slice(0, 3)
   const bars = signalBarsFromLatency(online, server.latencyMs)
 
   return (
@@ -60,8 +60,8 @@ export function HomePage({
             {items.length === 0 ? (
               <div className="news-card">
                 <div className="news-date">—</div>
-                <h3>Пока тихо на островах</h3>
-                <p>Лента появится после обновления news.json.</p>
+                <h3>Новостей пока нет</h3>
+                <p>Не удалось загрузить ленту Telegram. Проверьте сеть или откройте t.me/aeronautics_ikaria.</p>
               </div>
             ) : (
               items.map((item) => (

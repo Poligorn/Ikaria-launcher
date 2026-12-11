@@ -18,11 +18,14 @@ jobs:
           node-version: 22
       - name: Aggregate Telegram + Discord → news.json
         env:
+          # Default channel is aeronautics_ikaria in scripts/fetch-news.mjs
           TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
           OUT: public/news.json
-        run: node scripts/fetch-news.mjs
+        run: |
+          if [ -z "$TELEGRAM_CHANNEL" ]; then export TELEGRAM_CHANNEL=aeronautics_ikaria; fi
+          node scripts/fetch-news.mjs
       - name: Commit if changed
         run: |
           git config user.name "ikaria-news-bot"

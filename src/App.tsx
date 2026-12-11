@@ -106,10 +106,15 @@ export default function App() {
     })
     const pingTimer = window.setInterval(() => {
       void api.pingServer().then(setServer)
-    }, 30000)
+    }, 30_000)
+    // Live Telegram news: refresh every 15 minutes (non-blocking)
+    const newsTimer = window.setInterval(() => {
+      void api.fetchNews().then(setNews)
+    }, 15 * 60_000)
     return () => {
       off()
       window.clearInterval(pingTimer)
+      window.clearInterval(newsTimer)
     }
   }, [])
 

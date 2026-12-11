@@ -19,12 +19,9 @@ import { pingMinecraftServer } from './server-ping'
 import { loadSettings, saveSettings } from './settings-store'
 import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
 import { buildDiagnosticsReport, formatDiagnostics } from './diagnostics'
-import { emptyNewsFeed, parseNewsFeed } from '../../shared/news'
 import { parsePackToml } from '../../shared/packwiz'
 import { getGameRoot, getInstanceDir } from './paths'
-import { readFileSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
-import { app } from 'electron'
+import { loadNewsFeed } from './news-feed'
 import { arch, platform } from 'node:os'
 
 let settings: LauncherSettings = { ...DEFAULT_SETTINGS }
@@ -144,26 +141,10 @@ export async function refreshServerStatus() {
 
 export async function fetchNews() {
   const m = getManifest()
-  try {
-    const text = await fetchTextWithRetry(m.newsUrl, { retries: 3, signal: AbortSignal.timeout(8000) })
-    return parseNewsFeed(JSON.parse(text))
-  } catch {
-    /* fallback */
-  }
-  const localCandidates = [
-    join(process.resourcesPath, 'news.json'),
-    join(app.getAppPath(), 'public', 'news.json'),
-  ]
-  for (const path of localCandidates) {
-    if (existsSync(path)) {
-      try {
-        return parseNewsFeed(JSON.parse(readFileSync(path, 'utf8')))
-      } catch {
-        /* continue */
-      }
-    }
-  }
-  return emptyNewsFeed()
+  return loadNewsFeed({
+    newsUrl: m.newsUrl,
+    channel: 'aeronautics_ikaria',
+  })
 }
 
 export async function checkUpdateBanner(): Promise<UpdateBanner> {

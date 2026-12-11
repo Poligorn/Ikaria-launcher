@@ -74,15 +74,21 @@ CI: `.github/workflows/build.yml` собирает все три ОС по те�
 ## Конфиг
 
 - `public/launcher.json` — хост сервера, URL `pack.toml` (stable/dev), новости, ссылки на сборки, Discord Application ID  
-- `public/news.json` — статическая лента (генерируется `scripts/fetch-news.mjs`)
+- `public/news.json` — статическая лента-фолбэк (генерируется `scripts/fetch-news.mjs` из `t.me/s/aeronautics_ikaria`)
 
-### News workflow
+### Новости (Home)
+
+Лаунчер тянет живую ленту с публичного превью Telegram `https://t.me/s/aeronautics_ikaria` (без bot token) при старте и каждые **15 минут**. Цепочка фолбэка: live `t.me/s/` → remote/bundled `news.json` → `userData/news-cache.json` → пустое состояние (без placeholder-постов).
+
+Ограничения: только публичные каналы; разметка `t.me/s/` может измениться; при блокировке `t.me` помогают кэш и `news.json`.
+
+### News workflow (CI)
 
 Секреты / variables в GitHub:
 
-- `TELEGRAM_CHANNEL` (variable) — публичный канал без `@`
-- `DISCORD_BOT_TOKEN` (secret) — read-only бот
-- `DISCORD_CHANNEL_ID` (variable) — канал анонсов
+- `TELEGRAM_CHANNEL` (variable) — по умолчанию в скрипте `aeronautics_ikaria`
+- `DISCORD_BOT_TOKEN` (secret) — read-only бот (опционально)
+- `DISCORD_CHANNEL_ID` (variable) — канал анонсов (опционально)
 
 ## Скрипты
 
