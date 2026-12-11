@@ -29,6 +29,9 @@ publish:
 mac:
   category: public.app-category.games
   icon: build/icon.icns
+  extendInfo:
+    CFBundleName: Ikaria Launcher
+    CFBundleDisplayName: Ikaria Launcher
   target:
     - target: dmg
       arch: [arm64, x64]
