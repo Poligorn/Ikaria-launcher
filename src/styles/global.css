@@ -1,11 +1,5 @@
-@font-face {
-  font-family: 'Ikaria Condensed';
-  font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-  src: local('Arial Narrow'), local('Roboto Condensed'), local('Helvetica Neue Condensed'),
-    local('Segoe UI'), local('Tahoma');
-}
+/* Fonts are bundled from @fontsource-variable (OFL) so they load offline and
+   satisfy the CSP (font-src 'self'). Both families include Cyrillic. */
 
 :root {
   --sidebar: #111820;
@@ -29,7 +23,9 @@
   --sky-bot: #a8cce6;
   --social-icon: #e5edf5;
   --social-icon-dim: #c8d6e5;
-  --font: 'Ikaria Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  /* Exactly two families across the app. */
+  --font-display: 'Tektur Variable', 'Tektur', sans-serif;
+  --font-body: 'Golos Text Variable', 'Golos Text', sans-serif;
 }
 
 * {
@@ -41,7 +37,7 @@ body,
 #root {
   margin: 0;
   height: 100%;
-  font-family: var(--font);
+  font-family: var(--font-body);
   color: var(--text);
   background: var(--sidebar);
   overflow: hidden;
@@ -245,6 +241,39 @@ a {
 
 .ghost-btn.inline {
   width: auto;
+}
+
+/* ===== Typography: display font (Tektur) for headings, labels, buttons, nav ===== */
+h1,
+h2,
+h3,
+button,
+.nav-btn,
+.social-btn,
+.ghost-btn,
+.bevel-btn,
+.text-btn,
+.back-link,
+.account-meta strong,
+.server-kicker,
+.tagline,
+.section-label,
+.news-date,
+.news-card h3,
+.status-left,
+.ping,
+.players strong,
+.install-panel h2,
+.install-meta,
+.settings-panel h2,
+.field-label-row,
+.modal h3 {
+  font-family: var(--font-display);
+}
+
+/* News cards are <button>s; keep their summary text in the body font. */
+.news-card p {
+  font-family: var(--font-body);
 }
 
 /* ===== Sky stage (time-of-day) ===== */
@@ -656,15 +685,14 @@ a {
   font-size: 10px;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
 .log-panel-body {
+  font-variant-numeric: tabular-nums;
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: 8px 10px 12px;
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 11px;
   line-height: 1.45;
 }

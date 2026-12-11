@@ -28,6 +28,8 @@
     "screenshots": "pnpm build && node scripts/screenshot-ui.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/golos-text": "^5.3.1",
+    "@fontsource-variable/tektur": "^5.3.1",
     "@xmcl/core": "2.16.3",
     "@xmcl/installer": "6.3.7",
     "@xmcl/user": "4.4.2",
