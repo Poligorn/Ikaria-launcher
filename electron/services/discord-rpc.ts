@@ -68,7 +68,7 @@ export async function setLauncherPresence(
 
   try {
     await c.setActivity({
-      details: state === 'game' ? 'Играет на сервере Икария' : 'В лаунчере',
+      details: state === 'game' ? 'Играет на сервере' : 'В лаунчере',
       state: players ?? 'MC-Ikaria',
       startTimestamp: Date.now(),
       largeImageKey: 'ikaria',
