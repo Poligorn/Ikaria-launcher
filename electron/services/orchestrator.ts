@@ -135,7 +135,7 @@ export function updateSettings(patch: Partial<LauncherSettings>): LauncherSettin
   saveSettings(settings)
   void setDiscordRpcConfig({
     enabled: settings.discordRpc,
-    applicationId: settings.discordApplicationId || getManifest().discord?.applicationId,
+    applicationId: getManifest().discord?.applicationId,
   }).then(() => refreshPresence())
   return settings
 }
@@ -498,7 +498,7 @@ export async function bootstrapPresence(): Promise<void> {
   const manifest = getManifest()
   await setDiscordRpcConfig({
     enabled: settings.discordRpc,
-    applicationId: settings.discordApplicationId || manifest.discord?.applicationId,
+    applicationId: manifest.discord?.applicationId,
   })
   const status = await getServerStatus(manifest)
   presenceMode = 'launcher'

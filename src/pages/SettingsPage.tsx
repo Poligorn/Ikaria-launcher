@@ -96,7 +96,7 @@ export function SettingsPage({
           <div className="toggle-row">
             <div>
               <strong>Показывать статус в Discord</strong>
-              <p>Молчит, если Discord не запущен или Application ID пуст</p>
+              <p>Покажем, что вы в лаунчере или на сервере. Если Discord не запущен, ничего не произойдёт</p>
             </div>
             <button
               type="button"
@@ -106,18 +106,6 @@ export function SettingsPage({
             >
               <span />
             </button>
-          </div>
-
-          <div className="field" style={{ marginTop: 10 }}>
-            <div className="field-label-row">
-              <label htmlFor="discordAppId">Discord Application ID</label>
-            </div>
-            <input
-              id="discordAppId"
-              value={settings.discordApplicationId ?? ''}
-              placeholder="из Discord Developer Portal"
-              onChange={(e) => onChange({ discordApplicationId: e.target.value })}
-            />
           </div>
 
           <div className="modal-actions" style={{ justifyContent: 'flex-start' }}>

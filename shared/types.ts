@@ -157,6 +157,7 @@ export interface LauncherSettings {
   language: 'ru' | 'en'
   javaPath?: string
   gameDir?: string
+  /** @deprecated No longer editable in the UI and ignored: the ID comes from launcher.json. */
   discordApplicationId?: string
 }
 
