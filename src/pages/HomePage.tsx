@@ -40,7 +40,7 @@ export function HomePage({
   const items = news.slice(0, 4)
 
   return (
-    <>
+    <div className="home-view">
       <header className="home-header">
         <p className="server-kicker">Сервер Ikaria · mc-asi.online</p>
         <img
@@ -113,6 +113,6 @@ export function HomePage({
           {error && <div className="error-box">{error}</div>}
         </aside>
       </div>
-    </>
+    </div>
   )
 }

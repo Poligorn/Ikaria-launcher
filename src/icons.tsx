@@ -17,18 +17,22 @@ export function SettingsIcon() {
 
 export function TelegramIcon() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden>
-      <path d="M2 8.2 13.5 3.5 11.2 13 8 9.7 5.8 11.5 6.2 8.8z" />
+    <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M2.2 8.7 15.4 3.4c.6-.3 1.2.4.9 1L13 14.2c-.2.6-.9.7-1.3.3l-3.2-3.1-1.8 1.7c-.3.3-.8.1-.9-.3l-.5-2.9L2.1 9.5c-.5-.2-.4-.9.1-.8z"
+      />
     </svg>
   )
 }
 
 export function DiscordIcon() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden>
-      <path d="M4 4.5c1.2-.7 2.4-1 3.9-1s2.8.3 3.9 1l.7 2.2c.4 1.5.4 2.9 0 4.3l-.8.5c-1.1.6-2.4.9-3.8.9s-2.7-.3-3.8-.9l-.8-.5c-.4-1.4-.4-2.8 0-4.3L4 4.5z" />
-      <circle cx="6.2" cy="8.2" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="9.8" cy="8.2" r="0.9" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M13.8 4.2c-1-.5-2-.8-3.1-.9l-.3.7c1 .2 1.9.5 2.8.9-.9-.4-1.9-.6-2.9-.7h-.1c-1 0-2 .2-2.9.7.9-.4 1.8-.7 2.8-.9l-.3-.7c-1.1.1-2.1.4-3.1.9-1.4 2-1.8 4-1.6 5.9 1.1.8 2.2 1.3 3.3 1.6l.7-1.1c-.4-.1-.8-.3-1.1-.5l.3-.3c.9.4 1.8.6 2.8.6s1.9-.2 2.8-.6l.3.3c-.4.2-.8.4-1.1.5l.7 1.1c1.1-.3 2.2-.8 3.3-1.6.3-2.1-.3-4.1-1.6-5.9zM7.7 9.6c-.5 0-.9-.5-.9-1.1s.4-1.1.9-1.1.9.5.9 1.1-.4 1.1-.9 1.1zm2.6 0c-.5 0-.9-.5-.9-1.1s.4-1.1.9-1.1.9.5.9 1.1-.4 1.1-.9 1.1z"
+      />
     </svg>
   )
 }
