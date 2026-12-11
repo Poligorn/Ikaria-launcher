@@ -318,27 +318,6 @@ a {
   opacity: 0.9;
 }
 
-.sky-island {
-  position: absolute;
-  top: 6%;
-  right: 3%;
-  width: clamp(110px, 14vw, 170px);
-  height: auto;
-  image-rendering: pixelated;
-  filter: none;
-  animation: float-island 7s ease-in-out infinite;
-}
-
-@keyframes float-island {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(6px);
-  }
-}
-
 .stage-content {
   position: relative;
   z-index: 1;
