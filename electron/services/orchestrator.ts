@@ -32,6 +32,7 @@ import { loadNewsFeed } from './news-feed'
 import { launcherLog } from './launcher-log'
 import { arch, platform } from 'node:os'
 import { join } from 'node:path'
+import { freeSpaceBytes } from './disk-space'
 
 let settings: LauncherSettings = { ...DEFAULT_SETTINGS }
 let profile: PlayerProfile | null = null
@@ -505,6 +506,16 @@ export async function repairPack(win: BrowserWindow | null): Promise<void> {
       error: err instanceof Error ? err.message : String(err),
     })
     throw err
+  }
+}
+
+/** For the first-install dialog: where the game goes and how much space is free there. */
+export function getInstallInfo(): { gameRoot: string; freeBytes: number | null; installed: boolean } {
+  const gameRoot = getGameRoot(settings.gameDir)
+  return {
+    gameRoot,
+    freeBytes: freeSpaceBytes(gameRoot),
+    installed: !!readInstalledMeta(settings.gameDir)?.packVersion,
   }
 }
 

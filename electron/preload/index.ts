@@ -27,6 +27,8 @@ export interface IkariaApi {
   cancelPlay: () => Promise<boolean>
   repairPack: () => Promise<unknown>
   chooseGameFolder: () => Promise<string | null>
+  /** Install location, free disk space there (bytes, null if unknown), and whether a pack is installed. */
+  getInstallInfo: () => Promise<{ gameRoot: string; freeBytes: number | null; installed: boolean }>
   copyDiagnostics: () => Promise<string>
   openExternal: (url: string) => Promise<void>
   refreshManifest: () => Promise<unknown>
@@ -56,6 +58,7 @@ const api: IkariaApi = {
   cancelPlay: () => ipcRenderer.invoke('play:cancel'),
   repairPack: () => ipcRenderer.invoke('pack:repair'),
   chooseGameFolder: () => ipcRenderer.invoke('game:chooseFolder'),
+  getInstallInfo: () => ipcRenderer.invoke('game:installInfo'),
   copyDiagnostics: () => ipcRenderer.invoke('diagnostics:copy'),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   refreshManifest: () => ipcRenderer.invoke('manifest:refresh'),

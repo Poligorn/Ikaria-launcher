@@ -2,6 +2,7 @@ import type { NewsItem, ServerStatus } from '@shared/types'
 import { MAINTENANCE_LABEL, signalBarsFromLatency } from '@shared/server-status'
 import type { PackUpdateInfo } from '@shared/packwiz'
 import { LauncherLogPanel } from '../components/LauncherLogPanel'
+import { playButtonHelper, playButtonLabel, playButtonState } from '@shared/play-button'
 
 interface Props {
   server: ServerStatus
@@ -47,7 +48,8 @@ export function HomePage({
   const online = server.online
   const players = server.players
   const items = news.slice(0, 3)
-  const hasPackUpdate = !!packUpdate?.available && !!packUpdate.installed
+  const buttonState = playButtonState(packVersion, packUpdate)
+  const hasPackUpdate = buttonState === 'update'
   const maintenance = server.maintenance === true
   const bars = signalBarsFromLatency(online && !maintenance, server.latencyMs)
 
@@ -133,13 +135,17 @@ export function HomePage({
               NeoForge {neoforge ?? '21.1.250'}
             </div>
 
-            <button type="button" className="bevel-btn" disabled={busy} onClick={onPlay}>
-              {busy ? 'Готовим…' : hasPackUpdate ? 'Обновить и играть' : 'Играть'}
+            <button
+              type="button"
+              className="bevel-btn"
+              data-state={buttonState}
+              disabled={busy}
+              onClick={onPlay}
+            >
+              {playButtonLabel(buttonState, busy)}
             </button>
             <p className={`helper ${hasPackUpdate ? 'helper-update' : ''}`}>
-              {hasPackUpdate
-                ? `Доступно обновление сборки: ${packUpdate?.installed} → ${packUpdate?.latest}`
-                : 'Скачаем сборку и сразу зайдём на сервер'}
+              {playButtonHelper(buttonState, packUpdate)}
             </p>
             {error && <div className="error-box">{error}</div>}
           </aside>

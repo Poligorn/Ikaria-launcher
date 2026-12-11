@@ -22,6 +22,8 @@ import {
   TelegramIcon,
 } from './icons'
 import { AccountModal } from './components/AccountModal'
+import { InstallPathModal } from './components/InstallPathModal'
+import { playButtonState } from '@shared/play-button'
 import { SkinHead } from './components/SkinHead'
 import { SkyStage } from './components/SkyStage'
 import { HomePage } from './pages/HomePage'
@@ -100,6 +102,9 @@ export default function App() {
   const [packUpdate, setPackUpdate] = useState<PackUpdateInfo | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [installPathOpen, setInstallPathOpen] = useState(false)
+  /** Account modal was opened by Play/Download: start right after login. */
+  const [playAfterLogin, setPlayAfterLogin] = useState(false)
 
   useEffect(() => {
     const api = window.ikaria
@@ -186,12 +191,29 @@ export default function App() {
     setState(s)
   }
 
+  /** Home button: first install asks for the folder first, then starts like «Играть». */
+  function handleMainButton() {
+    setError(null)
+    if (playButtonState(state.installed?.packVersion, packUpdate) === 'download') {
+      setInstallPathOpen(true)
+      return
+    }
+    void handlePlay()
+  }
+
   async function handlePlay() {
     setError(null)
     if (!state.profile) {
+      // continue automatically after the account is chosen (the chosen folder is already saved)
+      setPlayAfterLogin(true)
       setAccountOpen(true)
       return
     }
+    setPlayAfterLogin(false)
+    await startPlay()
+  }
+
+  async function startPlay() {
     setTab('install')
     setProgress({
       phase: 'manifest',
@@ -211,16 +233,24 @@ export default function App() {
     }
   }
 
+  async function afterLogin() {
+    const s = (await window.ikaria.getState()) as AppState
+    setState(s)
+    setAccountOpen(false)
+    if (playAfterLogin) {
+      setPlayAfterLogin(false)
+      if (s.profile) void startPlay()
+    }
+  }
+
   async function saveOffline(nickname: string) {
     await window.ikaria.setOffline(nickname)
-    await refreshState()
-    setAccountOpen(false)
+    await afterLogin()
   }
 
   async function saveElyby(username: string, password: string) {
     await window.ikaria.loginElyby(username, password)
-    await refreshState()
-    setAccountOpen(false)
+    await afterLogin()
   }
 
   async function patchSettings(patch: Partial<LauncherSettings>) {
@@ -264,7 +294,10 @@ export default function App() {
         {accountOpen && (
           <AccountModal
             initialNickname={state.settings.nickname}
-            onClose={() => setAccountOpen(false)}
+            onClose={() => {
+            setAccountOpen(false)
+            setPlayAfterLogin(false)
+          }}
             onOffline={saveOffline}
             onElyby={saveElyby}
           />
@@ -394,7 +427,7 @@ export default function App() {
             error={error}
             busy={installing}
             gameRunning={state.gameRunning === true}
-            onPlay={() => void handlePlay()}
+            onPlay={handleMainButton}
             onOpenNews={openNews}
           />
         )}
@@ -425,9 +458,23 @@ export default function App() {
       {accountOpen && (
         <AccountModal
           initialNickname={state.settings.nickname}
-          onClose={() => setAccountOpen(false)}
+          onClose={() => {
+            setAccountOpen(false)
+            setPlayAfterLogin(false)
+          }}
           onOffline={saveOffline}
           onElyby={saveElyby}
+        />
+      )}
+
+      {installPathOpen && (
+        <InstallPathModal
+          onClose={() => setInstallPathOpen(false)}
+          onFolderChanged={refreshState}
+          onConfirm={() => {
+            setInstallPathOpen(false)
+            void handlePlay()
+          }}
         />
       )}
     </div>
