@@ -11,6 +11,7 @@ import type {
 } from '@shared/types'
 import { DEFAULT_SETTINGS, LAUNCHER_VERSION } from '@shared/types'
 import { cleanIpcErrorMessage } from '@shared/http'
+import { NEWS_REFRESH_INTERVAL_MS } from '@shared/news'
 import {
   DiscordIcon,
   HomeIcon,
@@ -123,14 +124,25 @@ export default function App() {
     const pingTimer = window.setInterval(() => {
       void api.pingServer().then(setServer)
     }, 30_000)
-    // Live Telegram news: refresh every 15 minutes (non-blocking)
-    const newsTimer = window.setInterval(() => {
-      void api.fetchNews().then(setNews)
-    }, 15 * 60_000)
+    // Live Telegram news: refresh every minute (non-blocking). Skipped while the window is
+    // hidden; refreshed immediately when it becomes visible again. The launcher log needs no
+    // polling: it streams through the `launcher:log` IPC events.
+    const refreshNews = () => {
+      if (document.hidden) return
+      api
+        .fetchNews()
+        .then(setNews)
+        .catch(() => {
+          /* keep the previous feed on transient errors */
+        })
+    }
+    const newsTimer = window.setInterval(refreshNews, NEWS_REFRESH_INTERVAL_MS)
+    document.addEventListener('visibilitychange', refreshNews)
     return () => {
       off()
       window.clearInterval(pingTimer)
       window.clearInterval(newsTimer)
+      document.removeEventListener('visibilitychange', refreshNews)
     }
   }, [])
 

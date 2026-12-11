@@ -269,3 +269,6 @@ export function feedFromTelegramItems(items: NewsItem[]): NewsFeed {
     ),
   }
 }
+
+/** How often the Home page re-fetches news (ms). The main process has no in-memory cache, so every poll is live. */
+export const NEWS_REFRESH_INTERVAL_MS = 60_000

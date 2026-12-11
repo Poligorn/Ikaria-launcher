@@ -194,3 +194,11 @@ describe('news disk cache fallback', () => {
     expect(cached.items[0].id).toBe('tg-7')
   })
 })
+
+describe('news refresh interval', () => {
+  it('polls at most once per minute-ish (was 15 min)', async () => {
+    const { NEWS_REFRESH_INTERVAL_MS } = await import('../shared/news')
+    expect(NEWS_REFRESH_INTERVAL_MS).toBeLessThanOrEqual(60_000)
+    expect(NEWS_REFRESH_INTERVAL_MS).toBeGreaterThanOrEqual(30_000)
+  })
+})
