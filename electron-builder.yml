@@ -10,6 +10,9 @@ files:
   - public/news.json
   - package.json
 extraResources:
+  # Window/dock icon for the running app (see electron/main/index.ts).
+  - from: build/icon.png
+    to: icon.png
   - from: public/launcher.json
     to: launcher.json
   - from: public/news.json
@@ -25,6 +28,7 @@ publish:
 
 mac:
   category: public.app-category.games
+  icon: build/icon.icns
   target:
     - target: dmg
       arch: [arm64, x64]
@@ -39,6 +43,7 @@ dmg:
   artifactName: IkariaLauncher-${version}-mac-${arch}.${ext}
 
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64]
@@ -61,6 +66,7 @@ portable:
 
 linux:
   category: Game
+  icon: build/icon.png
   maintainer: Aeronautics Ikaria <support@mc-asi.online>
   syncDesktopName: true
   target:

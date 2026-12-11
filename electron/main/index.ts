@@ -1,4 +1,5 @@
-import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, nativeImage, shell } from 'electron'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   bootstrapPresence,
@@ -31,6 +32,31 @@ process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 
 let mainWindow: BrowserWindow | null = null
 
+/**
+ * App icon path. Packaged: copied to resources/icon.png via extraResources.
+ * Dev (`electron-vite dev` / `electron .`): build/icon.png in the project root.
+ */
+function getAppIconPath(): string | undefined {
+  const candidates = app.isPackaged
+    ? [join(process.resourcesPath, 'icon.png')]
+    : [join(app.getAppPath(), 'build', 'icon.png'), join(process.cwd(), 'build', 'icon.png')]
+  return candidates.find((p) => existsSync(p))
+}
+
+function loadAppIcon(): Electron.NativeImage | undefined {
+  const path = getAppIconPath()
+  if (!path) {
+    launcherLog.warn('App icon not found')
+    return undefined
+  }
+  const img = nativeImage.createFromPath(path)
+  if (img.isEmpty()) {
+    launcherLog.warn('App icon failed to load', { path })
+    return undefined
+  }
+  return img
+}
+
 function broadcastLog(entry: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
     win.webContents.send('launcher:log', entry)
@@ -38,7 +64,9 @@ function broadcastLog(entry: unknown): void {
 }
 
 function createWindow(): void {
+  const icon = loadAppIcon()
   mainWindow = new BrowserWindow({
+    ...(icon ? { icon } : {}),
     width: 1280,
     height: 720,
     minWidth: 1100,
@@ -110,6 +138,11 @@ process.on('unhandledRejection', (reason) => {
 app.whenReady().then(async () => {
   initLauncherLog()
   onLauncherLog(broadcastLog)
+  // macOS dev mode always shows the default Electron dock icon unless set explicitly.
+  if (process.platform === 'darwin') {
+    const dockIcon = loadAppIcon()
+    if (dockIcon) app.dock?.setIcon(dockIcon)
+  }
   initOrchestrator()
   registerIpc()
   await refreshManifest()
