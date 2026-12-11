@@ -28,6 +28,43 @@
   --font-body: 'Golos Text Variable', 'Golos Text', sans-serif;
 }
 
+/* ===== Scrollbars (all scrollable areas) =====
+   Dark theme styling via ::-webkit-scrollbar. Do NOT add scrollbar-color /
+   scrollbar-width here: Chromium 121+ then ignores ::-webkit-scrollbar. */
+:root {
+  --scroll-track: #0e141b;
+  --scroll-thumb: #34414f;
+  --scroll-thumb-hover: var(--tan-dim);
+  --scroll-thumb-active: var(--terracotta);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-left: 1px solid var(--border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scroll-thumb-active);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scroll-track);
+}
+
 * {
   box-sizing: border-box;
 }
