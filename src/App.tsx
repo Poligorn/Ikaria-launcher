@@ -11,7 +11,14 @@ import type {
 } from '@shared/types'
 import { DEFAULT_SETTINGS, LAUNCHER_VERSION } from '@shared/types'
 import { cleanIpcErrorMessage } from '@shared/http'
-import { DiscordIcon, HomeIcon, SettingsIcon, TelegramIcon } from './icons'
+import {
+  DiscordIcon,
+  HomeIcon,
+  LogoutIcon,
+  SettingsIcon,
+  SwitchAccountIcon,
+  TelegramIcon,
+} from './icons'
 import { AccountModal } from './components/AccountModal'
 import { SkyStage } from './components/SkyStage'
 import { HomePage } from './pages/HomePage'
@@ -256,6 +263,8 @@ export default function App() {
           <button
             type="button"
             className="social-btn"
+            title="Telegram"
+            aria-label="Telegram"
             onClick={() => void window.ikaria.openExternal(telegram)}
           >
             <TelegramIcon />
@@ -264,6 +273,8 @@ export default function App() {
           <button
             type="button"
             className="social-btn"
+            title="Discord"
+            aria-label="Discord"
             onClick={() => void window.ikaria.openExternal(discord)}
           >
             <DiscordIcon />
@@ -272,7 +283,10 @@ export default function App() {
         </div>
 
         <div className="account-card">
-          <div className="account-row">
+          <div
+            className="account-row"
+            title={state.profile ? `${state.profile.name} · ${accountType}` : 'Войти'}
+          >
             <div className="avatar" aria-hidden />
             <div className="account-meta">
               <strong>{state.profile?.name ?? 'Гость'}</strong>
@@ -283,17 +297,26 @@ export default function App() {
             <button
               type="button"
               className="ghost-btn"
+              title={state.profile ? 'Выйти' : 'Сменить'}
+              aria-label={state.profile ? 'Выйти' : 'Сменить аккаунт'}
               onClick={() => (state.profile ? void logout() : setAccountOpen(true))}
             >
+              <span className="btn-icon" aria-hidden>
+                {state.profile ? <LogoutIcon /> : <SwitchAccountIcon />}
+              </span>
               <span className="label">{state.profile ? 'Выйти' : 'Сменить'}</span>
             </button>
             {state.profile && (
               <button
                 type="button"
                 className="ghost-btn"
-                style={{ marginTop: 6 }}
+                title="Сменить"
+                aria-label="Сменить аккаунт"
                 onClick={() => setAccountOpen(true)}
               >
+                <span className="btn-icon" aria-hidden>
+                  <SwitchAccountIcon />
+                </span>
                 <span className="label">Сменить</span>
               </button>
             )}

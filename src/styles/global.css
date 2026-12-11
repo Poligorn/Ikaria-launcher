@@ -226,6 +226,15 @@ a {
   margin-top: 10px;
 }
 
+/* Icon shown only in the collapsed sidebar (see media query below). */
+.account-actions .btn-icon {
+  display: none;
+}
+
+.account-actions .ghost-btn + .ghost-btn {
+  margin-top: 6px;
+}
+
 .ghost-btn {
   border: 1px solid var(--border);
   background: #1c2632;
@@ -650,20 +659,20 @@ button,
 
 .news-date {
   color: var(--tan);
-  font-size: 12px;
+  font-size: 11px;
   margin-bottom: 4px;
 }
 
 .news-card h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 
 .news-card p {
   margin: 6px 0 0;
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1218,4 +1227,82 @@ button,
   }
   /* Keep the two-column Home layout (log above the Play card) so the
      stack still fits the minimum 1100x640 window. */
+
+  /* ===== Collapsed sidebar: everything fits inside 72px ===== */
+  .sidebar {
+    padding: 24px 8px 10px;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .nav-btn {
+    justify-content: center;
+    padding: 11px 0;
+  }
+
+  .nav-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .social-block {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .social-btn {
+    justify-content: center;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .account-card {
+    margin-top: 0;
+    padding: 6px;
+  }
+
+  .account-row {
+    justify-content: center;
+    gap: 0;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .account-actions {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .account-actions .ghost-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .account-actions .ghost-btn + .ghost-btn {
+    margin-top: 0;
+  }
+
+  .account-actions .btn-icon {
+    display: flex;
+  }
+
+  .account-actions .btn-icon svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: square;
+  }
 }
