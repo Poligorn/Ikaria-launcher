@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog } from 'electron'
+import { BrowserWindow, dialog, shell } from 'electron'
 import { createOfflineProfile, createElybyProfile, validateNickname } from '../../shared/auth'
 import { fetchTextWithRetry } from '../../shared/http'
 import { applyMaintenance } from '../../shared/server-status'
@@ -33,6 +33,7 @@ import { launcherLog } from './launcher-log'
 import { arch, platform } from 'node:os'
 import { join } from 'node:path'
 import { freeSpaceBytes } from './disk-space'
+import { openFolderEnsured } from './game-folder'
 
 let settings: LauncherSettings = { ...DEFAULT_SETTINGS }
 let profile: PlayerProfile | null = null
@@ -507,6 +508,12 @@ export async function repairPack(win: BrowserWindow | null): Promise<void> {
     })
     throw err
   }
+}
+
+/** «Папка игры» in the sidebar: the instance folder where the modpack is downloaded/unpacked. */
+export async function openGameFolder(): Promise<string> {
+  const dir = getInstanceDir(settings.gameDir)
+  return openFolderEnsured(dir, (p) => shell.openPath(p))
 }
 
 /** For the first-install dialog: where the game goes and how much space is free there. */

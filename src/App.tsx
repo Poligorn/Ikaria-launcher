@@ -15,15 +15,14 @@ import { NEWS_REFRESH_INTERVAL_MS } from '@shared/news'
 import type { PackUpdateInfo } from '@shared/packwiz'
 import {
   DiscordIcon,
-  HomeIcon,
   LogoutIcon,
-  SettingsIcon,
   SwitchAccountIcon,
   TelegramIcon,
 } from './icons'
 import { AccountModal } from './components/AccountModal'
 import { InstallPathModal } from './components/InstallPathModal'
 import { playButtonState } from '@shared/play-button'
+import { SidebarNav } from './components/SidebarNav'
 import { SkinHead } from './components/SkinHead'
 import { SkyStage } from './components/SkyStage'
 import { HomePage } from './pages/HomePage'
@@ -309,24 +308,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <nav className="nav">
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'home' ? 'active' : ''}`}
-            onClick={() => setTab('home')}
-          >
-            <HomeIcon />
-            <span>Главная</span>
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'settings' ? 'active' : ''}`}
-            onClick={() => setTab('settings')}
-          >
-            <SettingsIcon />
-            <span>Настройки</span>
-          </button>
-        </nav>
+        <SidebarNav
+          tab={tab}
+          onHome={() => setTab('home')}
+          onSettings={() => setTab('settings')}
+          onOpenGameFolder={() =>
+            void window.ikaria.openGameFolder().catch((err) => setError(cleanIpcErrorMessage(err)))
+          }
+        />
 
         <div className="social-block">
           <button

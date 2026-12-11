@@ -11,6 +11,7 @@ import {
   copyDiagnostics,
   fetchNews,
   getInstallInfo,
+  openGameFolder,
   getState,
   initOrchestrator,
   checkPackUpdate,
@@ -138,6 +139,7 @@ function registerIpc(): void {
     return getState()
   })
   ipcMain.handle('game:installInfo', () => getInstallInfo())
+  ipcMain.handle('game:openFolder', () => openGameFolder())
   ipcMain.handle('game:chooseFolder', () => chooseGameFolder(mainWindow))
   ipcMain.handle('diagnostics:copy', async () => {
     const text = await copyDiagnostics()

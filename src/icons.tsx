@@ -59,3 +59,12 @@ export function SwitchAccountIcon() {
     </svg>
   )
 }
+
+export function FolderIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <path d="M1.75 3.5h4.5l1.5 1.75h6.5v7.25H1.75V3.5z" />
+      <path d="M1.75 7h12.5" />
+    </svg>
+  )
+}

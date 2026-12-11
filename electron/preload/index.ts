@@ -27,6 +27,8 @@ export interface IkariaApi {
   cancelPlay: () => Promise<boolean>
   repairPack: () => Promise<unknown>
   chooseGameFolder: () => Promise<string | null>
+  /** Open the modpack instance folder in Finder/Explorer (created if missing). */
+  openGameFolder: () => Promise<string>
   /** Install location, free disk space there (bytes, null if unknown), and whether a pack is installed. */
   getInstallInfo: () => Promise<{ gameRoot: string; freeBytes: number | null; installed: boolean }>
   copyDiagnostics: () => Promise<string>
@@ -59,6 +61,7 @@ const api: IkariaApi = {
   repairPack: () => ipcRenderer.invoke('pack:repair'),
   chooseGameFolder: () => ipcRenderer.invoke('game:chooseFolder'),
   getInstallInfo: () => ipcRenderer.invoke('game:installInfo'),
+  openGameFolder: () => ipcRenderer.invoke('game:openFolder'),
   copyDiagnostics: () => ipcRenderer.invoke('diagnostics:copy'),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   refreshManifest: () => ipcRenderer.invoke('manifest:refresh'),
