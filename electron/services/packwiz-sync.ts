@@ -176,7 +176,14 @@ export async function syncPackwiz(options: {
   repair?: boolean
   onProgress?: (p: PackSyncProgress) => void
   signal?: AbortSignal
-}): Promise<{ pack: PackwizPack; checked: number; downloaded: number; deleted: number }> {
+}): Promise<{
+  pack: PackwizPack
+  checked: number
+  verified: number
+  preserved: number
+  downloaded: number
+  deleted: number
+}> {
   const instanceDir = getInstanceDir(options.gameDir)
   options.onProgress?.({
     kind: 'verify',
@@ -193,19 +200,20 @@ export async function syncPackwiz(options: {
   const desired: PackwizIndexEntry[] = expanded.map((e) => e.entry)
   const localHashes = new Map<string, string>()
   const verifyTotal = Math.max(expanded.length, 1)
-  let verified = 0
+  let scanned = 0
+  let preserved = 0
 
   // Hash jars/assets; treat preserve / config/* as already satisfied when present
   // (game rewrites configs after first launch — see PRESERVE_EXISTING_PREFIXES).
   for (const item of expanded) {
     if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
     const abs = join(instanceDir, item.destRel)
-    verified++
-    if (verified === 1 || verified === verifyTotal || verified % 25 === 0) {
+    scanned++
+    if (scanned === 1 || scanned === verifyTotal || scanned % 25 === 0) {
       options.onProgress?.({
         kind: 'verify',
         label: 'Проверяем сборку…',
-        current: verified,
+        current: scanned,
         total: verifyTotal,
         detail: item.destRel,
       })
@@ -213,6 +221,7 @@ export async function syncPackwiz(options: {
     if (!existsSync(abs)) continue
     if (shouldPreserve(item.entry, true) && !options.repair) {
       localHashes.set(item.destRel, item.entry.hash)
+      preserved++
       continue
     }
     try {
@@ -238,6 +247,7 @@ export async function syncPackwiz(options: {
 
   const total = downloadPlan.length
   let downloaded = 0
+  let progressed = 0
   const concurrency = downloadPlan.length
     ? Math.min(
         ...downloadPlan.map((item) => githubFriendlyConcurrency(item.source.url, 6)),
@@ -262,11 +272,12 @@ export async function syncPackwiz(options: {
       if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
       const abs = join(instanceDir, item.destRel)
       if (shouldPreserve(item.entry, existsSync(abs)) && !options.repair) {
-        downloaded++
+        preserved++
+        progressed++
         options.onProgress?.({
           kind: 'download',
           label: 'Обновляем сборку…',
-          current: downloaded,
+          current: progressed,
           total: Math.max(total, 1),
           detail: item.destRel,
         })
@@ -279,10 +290,11 @@ export async function syncPackwiz(options: {
         throw new Error(`Хэш не совпал: ${item.destRel}`)
       }
       downloaded++
+      progressed++
       options.onProgress?.({
         kind: 'download',
         label: 'Обновляем сборку…',
-        current: downloaded,
+        current: progressed,
         total: Math.max(total, 1),
         detail: item.destRel,
       })
@@ -322,7 +334,14 @@ export async function syncPackwiz(options: {
     total: desired.length,
   })
 
-  return { pack, checked: desired.length, downloaded, deleted }
+  return {
+    pack,
+    checked: desired.length,
+    verified: diff.upToDate.length,
+    preserved,
+    downloaded,
+    deleted,
+  }
 }
 
 export function readInstalledMeta(gameDir?: string): {

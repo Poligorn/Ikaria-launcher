@@ -1,5 +1,6 @@
 import type { NewsItem, ServerStatus } from '@shared/types'
 import { signalBarsFromLatency } from '@shared/server-status'
+import { LauncherLogPanel } from '../components/LauncherLogPanel'
 
 interface Props {
   server: ServerStatus
@@ -116,6 +117,8 @@ export function HomePage({
           <p className="helper">Скачаем сборку и сразу зайдём на сервер</p>
           {error && <div className="error-box">{error}</div>}
         </aside>
+
+        <LauncherLogPanel followSession={busy} />
       </div>
     </div>
   )

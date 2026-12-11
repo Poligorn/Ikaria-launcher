@@ -21,14 +21,16 @@ import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
 import { buildDiagnosticsReport, formatDiagnostics } from './diagnostics'
 import { parsePackToml } from '../../shared/packwiz'
 import { packProgressPhase } from '../../shared/install-ui'
-import { getGameRoot, getInstanceDir } from './paths'
+import { getGameRoot, getInstanceDir, getLogsDir, getUserDataRoot } from './paths'
 import { loadNewsFeed } from './news-feed'
+import { launcherLog } from './launcher-log'
 import { arch, platform } from 'node:os'
 
 let settings: LauncherSettings = { ...DEFAULT_SETTINGS }
 let profile: PlayerProfile | null = null
 let busy = false
 let playAbort: AbortController | null = null
+let lastLoggedPhase: SyncProgress['phase'] | null = null
 
 const STAGE_LABELS = [
   'Java 21',
@@ -43,6 +45,16 @@ function emit(win: BrowserWindow | null, channel: string, payload: unknown): voi
 }
 
 function progress(win: BrowserWindow | null, p: SyncProgress): void {
+  if (p.phase !== lastLoggedPhase) {
+    lastLoggedPhase = p.phase
+    const level = p.phase === 'error' ? 'error' : 'info'
+    launcherLog[level](`UI stage: ${p.phase}`, {
+      label: p.label,
+      detail: p.detail,
+      percent: p.percent,
+      error: p.error,
+    })
+  }
   emit(win, 'sync:progress', p)
 }
 
@@ -84,6 +96,15 @@ export function initOrchestrator(): void {
       profile = null
     }
   }
+  launcherLog.info('Launcher ready', {
+    version: LAUNCHER_VERSION,
+    platform: platform(),
+    arch: arch(),
+    userData: getUserDataRoot(),
+    logsDir: getLogsDir(),
+    gameRoot: getGameRoot(settings.gameDir),
+    packChannel: settings.packChannel,
+  })
 }
 
 export function getState() {
@@ -124,10 +145,20 @@ export function setOfflineNickname(nickname: string): PlayerProfile {
 }
 
 export async function loginElyby(username: string, password: string): Promise<PlayerProfile> {
-  const p = await createElybyProfile({ username, password })
-  profile = p
-  updateSettings({ nickname: p.name, authProvider: 'elyby', elybyUsername: username })
-  return p
+  launcherLog.info('Ely.by login attempt', { username })
+  try {
+    const p = await createElybyProfile({ username, password })
+    profile = p
+    updateSettings({ nickname: p.name, authProvider: 'elyby', elybyUsername: username })
+    launcherLog.info('Ely.by login ok', { name: p.name })
+    return p
+  } catch (err) {
+    launcherLog.error('Ely.by login failed', {
+      username,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    throw err
+  }
 }
 
 export function clearProfile(): LauncherSettings {
@@ -182,8 +213,16 @@ export async function play(win: BrowserWindow | null): Promise<void> {
 
   busy = true
   playAbort = new AbortController()
+  lastLoggedPhase = null
   const { signal } = playAbort
   const manifest = getManifest()
+  launcherLog.info('Play pipeline started', {
+    nickname: profile.name,
+    provider: profile.provider,
+    packChannel: settings.packChannel,
+    memoryGb: settings.memoryGb,
+    quickPlay: settings.quickPlay,
+  })
   try {
     stageProgress(win, 1, 'Проверяем Java 21…', undefined, 0.1)
     await refreshManifest()
@@ -251,6 +290,14 @@ export async function play(win: BrowserWindow | null): Promise<void> {
         })
       },
     })
+    launcherLog.info('Packwiz sync finished', {
+      packVersion: sync.pack.version,
+      checked: sync.checked,
+      verified: sync.verified,
+      preserved: sync.preserved,
+      downloaded: sync.downloaded,
+      deleted: sync.deleted,
+    })
     if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
 
     progress(win, {
@@ -285,10 +332,12 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       percent: 100,
       detail: 'Игра запущена',
     })
+    launcherLog.info('Game process started', { versionId: installed.versionId })
     const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
     await setLauncherPresence(manifest, status, 'game')
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
+      launcherLog.warn('Play cancelled by user')
       progress(win, {
         phase: 'idle',
         label: 'Отменено',
@@ -300,6 +349,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       return
     }
     const message = err instanceof Error ? err.message : String(err)
+    launcherLog.error('Play pipeline failed', { error: message })
     progress(win, {
       phase: 'error',
       label: 'Ошибка',
@@ -318,28 +368,44 @@ export async function play(win: BrowserWindow | null): Promise<void> {
 export async function repairPack(win: BrowserWindow | null): Promise<void> {
   const channel = settings.packChannel
   const packUrl = channel === 'dev' ? getManifest().pack.dev : getManifest().pack.stable
+  launcherLog.info('Repair pack started', { packChannel: channel })
   progress(win, { phase: 'pack', label: 'Чиним сборку…', current: 4, total: 5 })
-  await syncPackwiz({
-    packTomlUrl: packUrl,
-    gameDir: settings.gameDir,
-    allowCustomMods: settings.allowCustomMods,
-    repair: true,
-    onProgress: (p) =>
-      stageProgress(
-        win,
-        4,
-        p.label,
-        p.detail,
-        Math.min(1, p.current / Math.max(p.total, 1)),
-      ),
-  })
-  progress(win, {
-    phase: 'idle',
-    label: 'Сборка починена',
-    current: 5,
-    total: 5,
-    percent: 100,
-  })
+  try {
+    const sync = await syncPackwiz({
+      packTomlUrl: packUrl,
+      gameDir: settings.gameDir,
+      allowCustomMods: settings.allowCustomMods,
+      repair: true,
+      onProgress: (p) =>
+        stageProgress(
+          win,
+          4,
+          p.label,
+          p.detail,
+          Math.min(1, p.current / Math.max(p.total, 1)),
+        ),
+    })
+    launcherLog.info('Repair pack finished', {
+      packVersion: sync.pack.version,
+      checked: sync.checked,
+      verified: sync.verified,
+      preserved: sync.preserved,
+      downloaded: sync.downloaded,
+      deleted: sync.deleted,
+    })
+    progress(win, {
+      phase: 'idle',
+      label: 'Сборка починена',
+      current: 5,
+      total: 5,
+      percent: 100,
+    })
+  } catch (err) {
+    launcherLog.error('Repair pack failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    throw err
+  }
 }
 
 export async function chooseGameFolder(win: BrowserWindow | null): Promise<string | null> {

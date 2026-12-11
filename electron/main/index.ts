@@ -19,11 +19,23 @@ import {
 } from '../services/orchestrator'
 import { refreshManifest } from '../services/manifest'
 import { disconnectDiscord } from '../services/discord-rpc'
+import {
+  getRecentLauncherLogs,
+  initLauncherLog,
+  launcherLog,
+  onLauncherLog,
+} from '../services/launcher-log'
 import type { LauncherSettings } from '../../shared/types'
 
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 
 let mainWindow: BrowserWindow | null = null
+
+function broadcastLog(entry: unknown): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send('launcher:log', entry)
+  }
+}
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -79,9 +91,25 @@ function registerIpc(): void {
   })
   ipcMain.handle('shell:openExternal', (_e, url: string) => shell.openExternal(url))
   ipcMain.handle('manifest:refresh', () => refreshManifest())
+  ipcMain.handle('launcher:getRecentLogs', () => getRecentLauncherLogs())
 }
 
+process.on('uncaughtException', (err) => {
+  launcherLog.error('Uncaught exception', {
+    error: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+  })
+})
+
+process.on('unhandledRejection', (reason) => {
+  const message =
+    reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : String(reason)
+  launcherLog.error('Unhandled rejection', { error: message })
+})
+
 app.whenReady().then(async () => {
+  initLauncherLog()
+  onLauncherLog(broadcastLog)
   initOrchestrator()
   registerIpc()
   await refreshManifest()

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { LauncherLogEntry } from '../../shared/launcher-log'
 import type {
   LauncherSettings,
   NewsFeed,
@@ -25,6 +26,8 @@ export interface IkariaApi {
   openExternal: (url: string) => Promise<void>
   refreshManifest: () => Promise<unknown>
   onSyncProgress: (cb: (p: SyncProgress) => void) => () => void
+  getRecentLogs: () => Promise<LauncherLogEntry[]>
+  onLauncherLog: (cb: (entry: LauncherLogEntry) => void) => () => void
 }
 
 const api: IkariaApi = {
@@ -47,6 +50,12 @@ const api: IkariaApi = {
     const listener = (_event: Electron.IpcRendererEvent, payload: SyncProgress) => cb(payload)
     ipcRenderer.on('sync:progress', listener)
     return () => ipcRenderer.removeListener('sync:progress', listener)
+  },
+  getRecentLogs: () => ipcRenderer.invoke('launcher:getRecentLogs'),
+  onLauncherLog: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: LauncherLogEntry) => cb(payload)
+    ipcRenderer.on('launcher:log', listener)
+    return () => ipcRenderer.removeListener('launcher:log', listener)
   },
 }
 

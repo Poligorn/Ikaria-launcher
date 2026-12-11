@@ -16,10 +16,13 @@ export function buildDiagnosticsReport(options: {
   const logsDir = getLogsDir()
   let recentLog = ''
   if (existsSync(logsDir)) {
-    const files = readdirSync(logsDir)
-      .filter((f) => f.endsWith('.log'))
-      .sort()
-      .reverse()
+    const preferred = join(logsDir, 'launcher-latest.log')
+    const files = existsSync(preferred)
+      ? ['launcher-latest.log']
+      : readdirSync(logsDir)
+          .filter((f) => f.endsWith('.log'))
+          .sort()
+          .reverse()
     if (files[0]) {
       const text = readFileSync(join(logsDir, files[0]), 'utf8')
       recentLog = text.split(/\r?\n/).slice(-500).join('\n')

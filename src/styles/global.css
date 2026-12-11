@@ -540,13 +540,14 @@ a {
 
 .home-grid {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1.05fr 0.72fr 0.9fr;
   gap: 16px;
-  align-items: end;
+  align-items: stretch;
   margin-top: auto;
   padding-bottom: 4px;
-  flex-shrink: 0;
+  flex: 1;
   min-height: 0;
+  max-height: min(420px, 48vh);
 }
 
 .section-label {
@@ -607,6 +608,98 @@ a {
 
 .play-card {
   padding: 16px;
+  align-self: end;
+}
+
+.log-panel {
+  background: rgba(12, 18, 26, 0.82);
+  border: 2px solid var(--border);
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.log-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.log-panel-head .section-label {
+  margin: 0;
+}
+
+.log-panel-hint {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.log-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px 12px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.log-empty {
+  color: var(--text-muted);
+  padding: 8px 2px;
+}
+
+.log-line {
+  display: grid;
+  grid-template-columns: 58px 42px 1fr;
+  gap: 6px;
+  padding: 2px 0;
+  color: rgba(220, 230, 240, 0.82);
+  word-break: break-word;
+}
+
+.log-time {
+  color: rgba(150, 164, 178, 0.85);
+}
+
+.log-level {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(170, 184, 198, 0.9);
+}
+
+.log-msg {
+  min-width: 0;
+}
+
+.log-line.log-warn {
+  color: #e6c35c;
+}
+
+.log-line.log-warn .log-level {
+  color: #e6c35c;
+}
+
+.log-line.log-error {
+  color: #f07178;
+}
+
+.log-line.log-error .log-level {
+  color: #f07178;
+}
+
+.log-line.log-debug {
+  color: rgba(150, 164, 178, 0.72);
 }
 
 .status-row {
@@ -1064,5 +1157,11 @@ a {
   }
   .home-grid {
     grid-template-columns: 1fr;
+    max-height: none;
+  }
+
+  .log-panel {
+    min-height: 180px;
+    max-height: 240px;
   }
 }
