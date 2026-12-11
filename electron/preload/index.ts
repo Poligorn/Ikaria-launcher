@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { LauncherLogEntry } from '../../shared/launcher-log'
+import type { PackUpdateInfo } from '../../shared/packwiz'
 import type {
   LauncherSettings,
   NewsFeed,
@@ -20,6 +21,7 @@ export interface IkariaApi {
   pingServer: () => Promise<ServerStatus>
   fetchNews: () => Promise<NewsFeed>
   checkUpdate: () => Promise<UpdateBanner>
+  checkPackUpdate: () => Promise<PackUpdateInfo | null>
   play: () => Promise<unknown>
   cancelPlay: () => Promise<boolean>
   repairPack: () => Promise<unknown>
@@ -42,6 +44,7 @@ const api: IkariaApi = {
   pingServer: () => ipcRenderer.invoke('server:ping'),
   fetchNews: () => ipcRenderer.invoke('news:fetch'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
+  checkPackUpdate: () => ipcRenderer.invoke('pack:checkUpdate'),
   play: () => ipcRenderer.invoke('play:start'),
   cancelPlay: () => ipcRenderer.invoke('play:cancel'),
   repairPack: () => ipcRenderer.invoke('pack:repair'),

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import {
-  createWriteStream,
+  createReadStream,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -10,23 +10,29 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { pipeline } from 'node:stream/promises'
 import { Readable } from 'node:stream'
 import {
+  computeManagedRemovals,
   diffPackFiles,
   isClientSyncPath,
   metafileTargetPath,
+  nodeHashAlgorithm,
   parseIndexToml,
   parseMetaToml,
   parsePackToml,
+  safeRelativePath,
   shouldPreserve,
 } from '../../shared/packwiz'
+import { indexMatchesPack } from '../../shared/pack-hash'
+import { pipeToFileWithIdleTimeout } from '../../shared/download'
 import {
   fetchTextWithRetry,
   fetchWithRetry,
   githubFriendlyConcurrency,
+  isTransientError,
   mapPool,
 } from '../../shared/http'
+import { launcherLog } from './launcher-log'
 import type { PackwizIndexEntry, PackwizMetaFile, PackwizPack } from '../../shared/types'
 import { getInstalledMetaPath, getInstanceDir } from './paths'
 
@@ -51,27 +57,46 @@ async function fetchText(url: string, signal?: AbortSignal): Promise<string> {
   return fetchTextWithRetry(url, { signal, retries: 5 })
 }
 
-async function hashFile(path: string, algo: string): Promise<string> {
-  const hash = createHash(algo === 'sha1' ? 'sha1' : algo === 'sha512' ? 'sha512' : 'sha256')
-  hash.update(readFileSync(path))
+/** Stream-hash a file (does not block the main process like readFileSync did). */
+async function hashFile(path: string, format: string): Promise<string | null> {
+  const algo = nodeHashAlgorithm(format)
+  if (!algo) return null // e.g. murmur2: cannot verify locally
+  const hash = createHash(algo)
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer)
   return hash.digest('hex')
 }
+
+/** Body must make progress at least every 30 s, otherwise the attempt is retried. */
+const DOWNLOAD_IDLE_TIMEOUT_MS = 30_000
+const DOWNLOAD_ATTEMPTS = 3
 
 async function downloadToFile(url: string, dest: string, signal?: AbortSignal): Promise<void> {
   mkdirSync(dirname(dest), { recursive: true })
   const tmp = `${dest}.part`
-  try {
-    const res = await fetchWithRetry(url, {}, { signal, retries: 5 })
-    if (!res.body) {
-      throw new Error(`Скачивание не удалось: ${url} (пустой ответ)`)
+  let lastError: unknown
+  for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetchWithRetry(url, {}, { signal, retries: 5 })
+      if (!res.body) {
+        throw new Error(`Скачивание не удалось: ${url} (пустой ответ)`)
+      }
+      const nodeStream = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
+      await pipeToFileWithIdleTimeout(nodeStream, tmp, DOWNLOAD_IDLE_TIMEOUT_MS, signal)
+      renameSync(tmp, dest)
+      return
+    } catch (err) {
+      rmSync(tmp, { force: true })
+      lastError = err
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+      if (!isTransientError(err) || attempt === DOWNLOAD_ATTEMPTS) throw err
+      launcherLog.warn('Download interrupted, retrying', {
+        url,
+        attempt,
+        error: err instanceof Error ? err.message : String(err),
+      })
     }
-    const nodeStream = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
-    await pipeline(nodeStream, createWriteStream(tmp))
-    renameSync(tmp, dest)
-  } catch (err) {
-    rmSync(tmp, { force: true })
-    throw err
   }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError))
 }
 
 function listLocalModJars(instanceDir: string): string[] {
@@ -105,23 +130,88 @@ export async function loadPack(
   return { pack, baseUrl: baseUrlFromPackTomlUrl(packTomlUrl) }
 }
 
-export async function loadIndex(baseUrl: string, pack: PackwizPack, signal?: AbortSignal) {
+/**
+ * Fetch index.toml and verify it against `pack.toml`'s `[index].hash`.
+ * raw.githubusercontent.com caches for ~5 min, so right after a push pack.toml and
+ * index.toml can come from different commits; on mismatch retry once with a cache-buster.
+ */
+export async function loadIndexChecked(baseUrl: string, pack: PackwizPack, signal?: AbortSignal) {
   const indexUrl = new URL(pack.index.file, baseUrl).toString()
-  const raw = await fetchText(indexUrl, signal)
-  return parseIndexToml(raw)
+  let raw = await fetchText(indexUrl, signal)
+  let matches = indexMatchesPack(raw, pack)
+  if (matches === false) {
+    const busted = `${indexUrl}${indexUrl.includes('?') ? '&' : '?'}cb=${Date.now()}`
+    raw = await fetchText(busted, signal)
+    matches = indexMatchesPack(raw, pack)
+    if (matches === false) {
+      launcherLog.warn('index.toml hash does not match pack.toml (stale CDN?)', {
+        indexUrl,
+        expected: pack.index.hash,
+      })
+    }
+  }
+  return { index: parseIndexToml(raw), hashMatches: matches }
+}
+
+export async function loadIndex(baseUrl: string, pack: PackwizPack, signal?: AbortSignal) {
+  return (await loadIndexChecked(baseUrl, pack, signal)).index
+}
+
+export interface ExpandedPackFile {
+  entry: PackwizIndexEntry
+  destRel: string
+  source: { kind: 'pack' | 'remote'; url: string; hash: string; hashFormat: string }
+}
+
+/**
+ * Resolved file list cached on disk. The index hash covers every metafile hash, so while
+ * `pack.toml`'s `[index].hash` is unchanged the list is still valid and we can skip
+ * downloading index.toml plus one .pw.toml per mod (~150 requests) on every launch.
+ */
+interface PackCache {
+  version: 1
+  packTomlUrl: string
+  indexHash: string
+  files: ExpandedPackFile[]
+}
+
+function getPackCachePath(gameDir?: string): string {
+  return join(getInstanceDir(gameDir), 'pack-cache.json')
+}
+
+function readPackCache(gameDir: string | undefined, packTomlUrl: string, indexHash: string) {
+  try {
+    const path = getPackCachePath(gameDir)
+    if (!existsSync(path)) return null
+    const cache = JSON.parse(readFileSync(path, 'utf8')) as PackCache
+    if (cache.version !== 1 || cache.packTomlUrl !== packTomlUrl || cache.indexHash !== indexHash) {
+      return null
+    }
+    // Re-validate paths in case the cache file was edited / corrupted.
+    if (!cache.files.every((f) => safeRelativePath(f.destRel))) return null
+    return cache.files
+  } catch {
+    return null
+  }
+}
+
+function writePackCache(
+  gameDir: string | undefined,
+  packTomlUrl: string,
+  indexHash: string,
+  files: ExpandedPackFile[],
+): void {
+  const cache: PackCache = { version: 1, packTomlUrl, indexHash, files }
+  const path = getPackCachePath(gameDir)
+  writeFileSync(`${path}.tmp`, JSON.stringify(cache), 'utf8')
+  renameSync(`${path}.tmp`, path)
 }
 
 export async function expandClientFiles(
   baseUrl: string,
   entries: PackwizIndexEntry[],
   signal?: AbortSignal,
-): Promise<
-  Array<{
-    entry: PackwizIndexEntry
-    destRel: string
-    source: { kind: 'pack' | 'remote'; url: string; hash: string; hashFormat: string }
-  }>
-> {
+): Promise<ExpandedPackFile[]> {
   const clientEntries = entries.filter((e) => isClientSyncPath(e.file))
   // Meta .pw.toml files also come from GitHub raw — keep concurrency low.
   const sampleUrl = new URL(clientEntries[0]?.file ?? 'pack.toml', baseUrl).toString()
@@ -135,7 +225,8 @@ export async function expandClientFiles(
         const metaUrl = new URL(entry.file, baseUrl).toString()
         const meta = parseMetaToml(await fetchText(metaUrl, signal))
         if (meta.side === 'server') return null
-        const destRel = metafileTargetPath(entry.file, meta)
+        const destRel = safeRelativePath(metafileTargetPath(entry.file, meta))
+        if (!destRel) throw new Error(`Небезопасный путь в сборке: ${entry.file}`)
         return {
           entry: {
             ...entry,
@@ -152,9 +243,11 @@ export async function expandClientFiles(
           },
         }
       }
+      const plainRel = safeRelativePath(entry.file)
+      if (!plainRel) throw new Error(`Небезопасный путь в сборке: ${entry.file}`)
       return {
         entry,
-        destRel: entry.file,
+        destRel: plainRel,
         source: {
           kind: 'pack' as const,
           url: new URL(entry.file, baseUrl).toString(),
@@ -194,8 +287,25 @@ export async function syncPackwiz(options: {
   })
 
   const { pack, baseUrl } = await loadPack(options.packTomlUrl, options.signal)
-  const index = await loadIndex(baseUrl, pack, options.signal)
-  const expanded = await expandClientFiles(baseUrl, index.files, options.signal)
+  let expanded = options.repair
+    ? null
+    : readPackCache(options.gameDir, options.packTomlUrl, pack.index.hash)
+  if (expanded) {
+    launcherLog.info('Pack file list reused from cache', { indexHash: pack.index.hash })
+  } else {
+    const { index, hashMatches } = await loadIndexChecked(baseUrl, pack, options.signal)
+    expanded = await expandClientFiles(baseUrl, index.files, options.signal)
+    try {
+      // Never cache a list built from a mismatching (stale) index under pack.toml's hash.
+      if (hashMatches === true) {
+        writePackCache(options.gameDir, options.packTomlUrl, pack.index.hash, expanded)
+      }
+    } catch (err) {
+      launcherLog.warn('Could not write pack cache', {
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
 
   const desired: PackwizIndexEntry[] = expanded.map((e) => e.entry)
   const localHashes = new Map<string, string>()
@@ -226,7 +336,8 @@ export async function syncPackwiz(options: {
     }
     try {
       const h = await hashFile(abs, item.source.hashFormat)
-      localHashes.set(item.destRel, h)
+      // Unsupported hash format (e.g. murmur2): cannot verify, an existing file counts as valid.
+      localHashes.set(item.destRel, h ?? item.entry.hash)
     } catch {
       /* missing/corrupt → redownload */
     }
@@ -285,7 +396,7 @@ export async function syncPackwiz(options: {
       }
       await downloadToFile(item.source.url, abs, options.signal)
       const actual = await hashFile(abs, item.source.hashFormat)
-      if (actual.toLowerCase() !== item.source.hash.toLowerCase()) {
+      if (actual != null && actual.toLowerCase() !== item.source.hash.toLowerCase()) {
         rmSync(abs, { force: true })
         throw new Error(`Хэш не совпал: ${item.destRel}`)
       }
@@ -302,12 +413,24 @@ export async function syncPackwiz(options: {
     options.signal,
   )
 
+  // Files the previous sync installed that the new pack dropped (jars, configs, kubejs…),
+  // plus unknown extra jars in mods/ unless custom mods are allowed.
+  const previousManaged = readInstalledManaged(options.gameDir)
+  const removals = new Set([
+    ...diff.toDelete,
+    ...computeManagedRemovals(
+      previousManaged,
+      desired.map((d) => d.file),
+    ),
+  ])
   let deleted = 0
-  for (const rel of diff.toDelete) {
+  for (const rel of removals) {
+    if (!safeRelativePath(rel)) continue
     const abs = join(instanceDir, rel)
     if (existsSync(abs)) {
       rmSync(abs, { force: true })
       deleted++
+      launcherLog.info('Removed file no longer in pack', { file: rel })
     }
   }
 
@@ -320,6 +443,7 @@ export async function syncPackwiz(options: {
         neoforge: pack.versions.neoforge,
         syncedAt: new Date().toISOString(),
         files: desired.length,
+        managedFiles: desired.map((d) => d.file),
       },
       null,
       2,
@@ -341,6 +465,19 @@ export async function syncPackwiz(options: {
     preserved,
     downloaded,
     deleted,
+  }
+}
+
+function readInstalledManaged(gameDir?: string): string[] | undefined {
+  const path = getInstalledMetaPath(gameDir)
+  if (!existsSync(path)) return undefined
+  try {
+    const data = JSON.parse(readFileSync(path, 'utf8')) as { managedFiles?: unknown }
+    return Array.isArray(data.managedFiles)
+      ? data.managedFiles.filter((f): f is string => typeof f === 'string')
+      : undefined
+  } catch {
+    return undefined
   }
 }
 

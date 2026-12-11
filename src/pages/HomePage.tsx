@@ -1,5 +1,6 @@
 import type { NewsItem, ServerStatus } from '@shared/types'
 import { MAINTENANCE_LABEL, signalBarsFromLatency } from '@shared/server-status'
+import type { PackUpdateInfo } from '@shared/packwiz'
 import { LauncherLogPanel } from '../components/LauncherLogPanel'
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   packVersion?: string
   minecraft?: string
   neoforge?: string
+  /** Remote pack version vs installed (null = unknown / offline). */
+  packUpdate?: PackUpdateInfo | null
   error: string | null
   busy: boolean
   onPlay: () => void
@@ -32,6 +35,7 @@ export function HomePage({
   packVersion,
   minecraft,
   neoforge,
+  packUpdate,
   error,
   busy,
   onPlay,
@@ -40,6 +44,7 @@ export function HomePage({
   const online = server.online
   const players = server.players
   const items = news.slice(0, 3)
+  const hasPackUpdate = !!packUpdate?.available && !!packUpdate.installed
   const maintenance = server.maintenance === true
   const bars = signalBarsFromLatency(online && !maintenance, server.latencyMs)
 
@@ -126,9 +131,13 @@ export function HomePage({
             </div>
 
             <button type="button" className="bevel-btn" disabled={busy} onClick={onPlay}>
-              {busy ? 'Готовим…' : 'Играть'}
+              {busy ? 'Готовим…' : hasPackUpdate ? 'Обновить и играть' : 'Играть'}
             </button>
-            <p className="helper">Скачаем сборку и сразу зайдём на сервер</p>
+            <p className={`helper ${hasPackUpdate ? 'helper-update' : ''}`}>
+              {hasPackUpdate
+                ? `Доступно обновление сборки: ${packUpdate?.installed} → ${packUpdate?.latest}`
+                : 'Скачаем сборку и сразу зайдём на сервер'}
+            </p>
             {error && <div className="error-box">{error}</div>}
           </aside>
         </div>

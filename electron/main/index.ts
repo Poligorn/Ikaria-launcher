@@ -12,6 +12,7 @@ import {
   fetchNews,
   getState,
   initOrchestrator,
+  checkPackUpdate,
   loginElyby,
   play,
   refreshServerStatus,
@@ -103,6 +104,7 @@ function registerIpc(): void {
   ipcMain.handle('skin:get', (_e, name: string, provider: 'offline' | 'elyby') =>
     getSkinDataUrl(String(name), provider === 'elyby' ? 'elyby' : 'offline'),
   )
+  ipcMain.handle('pack:checkUpdate', () => checkPackUpdate())
   ipcMain.handle('server:ping', () => refreshServerStatus())
   ipcMain.handle('news:fetch', () => fetchNews())
   ipcMain.handle('update:check', () => checkUpdateBanner())

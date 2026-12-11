@@ -961,6 +961,10 @@ button,
   cursor: wait;
 }
 
+.helper.helper-update {
+  color: var(--tan);
+}
+
 .helper {
   margin: 10px 0 0;
   text-align: center;

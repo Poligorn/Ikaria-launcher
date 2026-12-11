@@ -12,6 +12,7 @@ import type {
 import { DEFAULT_SETTINGS, LAUNCHER_VERSION } from '@shared/types'
 import { cleanIpcErrorMessage } from '@shared/http'
 import { NEWS_REFRESH_INTERVAL_MS } from '@shared/news'
+import type { PackUpdateInfo } from '@shared/packwiz'
 import {
   DiscordIcon,
   HomeIcon,
@@ -94,6 +95,7 @@ export default function App() {
     percent: 0,
   })
   const [update, setUpdate] = useState<UpdateBanner>({ available: false })
+  const [packUpdate, setPackUpdate] = useState<PackUpdateInfo | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -107,6 +109,7 @@ export default function App() {
       setServer(await api.pingServer())
       setNews(await api.fetchNews())
       setUpdate(await api.checkUpdate())
+      setPackUpdate(await api.checkPackUpdate())
     })()
 
     const off = api.onSyncProgress((p) => {
@@ -138,13 +141,27 @@ export default function App() {
     }
     const newsTimer = window.setInterval(refreshNews, NEWS_REFRESH_INTERVAL_MS)
     document.addEventListener('visibilitychange', refreshNews)
+    // New pack version notice: pack.toml is tiny, check every 5 minutes.
+    const packTimer = window.setInterval(() => {
+      if (!document.hidden) void api.checkPackUpdate().then((u) => u && setPackUpdate(u))
+    }, 5 * 60_000)
     return () => {
+      window.clearInterval(packTimer)
       off()
       window.clearInterval(pingTimer)
       window.clearInterval(newsTimer)
       document.removeEventListener('visibilitychange', refreshNews)
     }
   }, [])
+
+  // Re-check after a sync changed the installed version or the channel was switched.
+  const installedPackVersion = state.installed?.packVersion
+  const packChannel = state.settings.packChannel
+  useEffect(() => {
+    const api = window.ikaria
+    if (!api) return
+    void api.checkPackUpdate().then(setPackUpdate)
+  }, [installedPackVersion, packChannel])
 
   const installing = useMemo(
     () => state.busy || INSTALL_PHASES.has(progress.phase),
@@ -360,6 +377,7 @@ export default function App() {
             packVersion={state.installed?.packVersion}
             minecraft={state.installed?.minecraft}
             neoforge={state.installed?.neoforge}
+            packUpdate={packUpdate}
             error={error}
             busy={installing}
             onPlay={() => void handlePlay()}

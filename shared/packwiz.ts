@@ -192,3 +192,58 @@ export function curseforgeFallbackUrl(fileId: number): string | undefined {
   const b = id.slice(-3).replace(/^0+/, '') || '0'
   return `https://mediafilez.forgecdn.net/files/${a}/${b}/`
 }
+
+/**
+ * Normalise a pack-relative path and reject anything that could escape the instance
+ * directory (`..`, absolute paths, drive letters, NUL). Index/meta files come from a
+ * remote repo, so `filename = "../../x"` must never be written outside `instances/ikaria`.
+ */
+export function safeRelativePath(rel: string): string | null {
+  if (!rel || rel.includes('\0')) return null
+  const normalized = rel.replace(/\\/g, '/')
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) return null
+  const parts = normalized.split('/')
+  if (parts.some((p) => p === '..' || p === '' || p === '.')) return null
+  return parts.join('/')
+}
+
+export type NodeHashAlgorithm = 'sha1' | 'sha256' | 'sha512' | 'md5'
+
+/** Hash formats we can verify locally. `murmur2` (CurseForge) etc. return null. */
+export function nodeHashAlgorithm(format: string | undefined): NodeHashAlgorithm | null {
+  const f = (format ?? 'sha256').toLowerCase()
+  return f === 'sha1' || f === 'sha256' || f === 'sha512' || f === 'md5' ? f : null
+}
+
+/**
+ * Files the launcher installed on the previous sync that the new pack no longer contains
+ * (mods removed/renamed, deleted configs/kubejs scripts). Only files we managed are removed,
+ * so user-added files are untouched; `options.txt` / `servers.dat` are never removed.
+ */
+export function computeManagedRemovals(
+  previousManaged: string[] | undefined,
+  desiredPaths: Iterable<string>,
+): string[] {
+  if (!previousManaged?.length) return []
+  const desired = new Set([...desiredPaths].map((p) => p.replace(/\\/g, '/')))
+  const out: string[] = []
+  for (const raw of previousManaged) {
+    const safe = safeRelativePath(raw)
+    if (!safe || desired.has(safe)) continue
+    if (ALWAYS_PRESERVE.has(safe) || !isClientSyncPath(safe) || CLIENT_ROOT_FILES.has(safe)) continue
+    out.push(safe)
+  }
+  return out
+}
+
+export interface PackUpdateInfo {
+  installed?: string
+  latest: string
+  /** True when the remote pack version differs from the installed one (or nothing installed). */
+  available: boolean
+}
+
+/** Any version difference counts (the dev channel may move backwards). */
+export function comparePackVersions(installed: string | undefined, latest: string): PackUpdateInfo {
+  return { installed, latest, available: !installed || installed !== latest }
+}

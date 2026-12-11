@@ -22,7 +22,7 @@ import { pingMinecraftServer } from './server-ping'
 import { loadSettings, saveSettings } from './settings-store'
 import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
 import { buildDiagnosticsReport, formatDiagnostics } from './diagnostics'
-import { parsePackToml } from '../../shared/packwiz'
+import { comparePackVersions, parsePackToml, type PackUpdateInfo } from '../../shared/packwiz'
 import { packProgressPhase } from '../../shared/install-ui'
 import { getGameRoot, getInstanceDir, getLogsDir, getUserDataRoot } from './paths'
 import { loadNewsFeed } from './news-feed'
@@ -394,6 +394,26 @@ export async function play(win: BrowserWindow | null): Promise<void> {
   } finally {
     busy = false
     playAbort = null
+  }
+}
+
+/**
+ * Lightweight «is there a new pack version?» check: fetches only pack.toml (a few hundred
+ * bytes) and compares its version with installed.json. Returns null when offline.
+ * Play always syncs anyway; this only drives the notice / «Обновить и играть» label.
+ */
+export async function checkPackUpdate(): Promise<PackUpdateInfo | null> {
+  const manifest = getManifest()
+  const packUrl = settings.packChannel === 'dev' ? manifest.pack.dev : manifest.pack.stable
+  try {
+    const raw = await fetchTextWithRetry(packUrl, { retries: 2, timeoutMs: 10_000 })
+    const latest = parsePackToml(raw).version
+    return comparePackVersions(readInstalledMeta(settings.gameDir)?.packVersion, latest)
+  } catch (err) {
+    launcherLog.warn('Pack update check failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return null
   }
 }
 

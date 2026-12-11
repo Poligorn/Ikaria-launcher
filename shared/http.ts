@@ -22,6 +22,8 @@ export interface RetryOptions {
   maxDelayMs?: number
   jitter?: number
   signal?: AbortSignal
+  /** Per-attempt timeout until response headers arrive (default 30 s). 0 disables. */
+  timeoutMs?: number
   fetchImpl?: typeof fetch
   /** Called before each retry (attempt is 1-based after the failed try). */
   onRetry?: (info: { attempt: number; delayMs: number; error: unknown; url: string }) => void
@@ -32,6 +34,7 @@ export function isTransientError(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string }; name?: string; message?: string }
   const code = e.code || e.cause?.code
   if (code && TRANSIENT_NETWORK_CODES.has(code)) return true
+  if (e.name === 'TimeoutError') return true
   const msg = `${e.name ?? ''} ${e.message ?? ''} ${code ?? ''}`
   return /ECONNRESET|ETIMEDOUT|UND_ERR_|network|fetch failed|socket/i.test(msg)
 }
@@ -101,6 +104,7 @@ export async function fetchWithRetry(
   const maxDelayMs = options.maxDelayMs ?? 12_000
   const jitter = options.jitter ?? 0.35
   const fetchImpl = options.fetchImpl ?? fetch
+  const timeoutMs = options.timeoutMs ?? 30_000
   let lastError: unknown
 
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -108,7 +112,13 @@ export async function fetchWithRetry(
       throw new DOMException('Aborted', 'AbortError')
     }
     try {
-      const res = await fetchImpl(url, { ...init, redirect: 'follow', signal: options.signal })
+      const attemptSignal =
+        timeoutMs > 0
+          ? options.signal
+            ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+            : AbortSignal.timeout(timeoutMs)
+          : options.signal
+      const res = await fetchImpl(url, { ...init, redirect: 'follow', signal: attemptSignal })
       if (res.ok) return res
       if (TRANSIENT_HTTP.has(res.status) && attempt < retries) {
         const retryAfter = res.headers.get('retry-after')
@@ -122,6 +132,7 @@ export async function fetchWithRetry(
     } catch (err) {
       lastError = err
       if (err instanceof HttpStatusError) throw err
+      if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
       if (err instanceof DOMException && err.name === 'AbortError') throw err
       if (isTransientError(err) && attempt < retries) {
         const delayMs = computeBackoffMs(attempt, baseDelayMs, maxDelayMs, jitter)
