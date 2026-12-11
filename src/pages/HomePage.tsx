@@ -81,44 +81,46 @@ export function HomePage({
           </div>
         </section>
 
-        <aside className="play-card">
-          <div className="status-row">
-            <div className={`status-left ${online ? '' : 'offline'}`}>
-              <span className={`status-sq ${online ? '' : 'off'}`} />
-              {online ? 'Сервер работает' : 'Сервер недоступен'}
+        <div className="play-stack">
+          <LauncherLogPanel followSession={busy} />
+
+          <aside className="play-card">
+            <div className="status-row">
+              <div className={`status-left ${online ? '' : 'offline'}`}>
+                <span className={`status-sq ${online ? '' : 'off'}`} />
+                {online ? 'Сервер работает' : 'Сервер недоступен'}
+              </div>
+              <div className="ping" style={{ color: online ? undefined : 'var(--text-muted)' }}>
+                <span className="ping-bars" aria-hidden>
+                  {[0, 1, 2, 3].map((i) => (
+                    <i
+                      key={i}
+                      className={i < bars.active ? `on tone-${bars.tone}` : undefined}
+                    />
+                  ))}
+                </span>
+                {online && server.latencyMs != null ? `${server.latencyMs} мс` : '—'}
+              </div>
             </div>
-            <div className="ping" style={{ color: online ? undefined : 'var(--text-muted)' }}>
-              <span className="ping-bars" aria-hidden>
-                {[0, 1, 2, 3].map((i) => (
-                  <i
-                    key={i}
-                    className={i < bars.active ? `on tone-${bars.tone}` : undefined}
-                  />
-                ))}
-              </span>
-              {online && server.latencyMs != null ? `${server.latencyMs} мс` : '—'}
+
+            <div className="players">
+              <strong>{online && players ? players.online : '—'}</strong>
+              <span>из {online && players ? players.max : '—'} игроков</span>
             </div>
-          </div>
 
-          <div className="players">
-            <strong>{online && players ? players.online : '—'}</strong>
-            <span>из {online && players ? players.max : '—'} игроков</span>
-          </div>
+            <div className="version-lines">
+              Сборка {packVersion ?? '—'} · Minecraft {minecraft ?? '1.21.1'}
+              <br />
+              NeoForge {neoforge ?? '21.1.250'}
+            </div>
 
-          <div className="version-lines">
-            Сборка {packVersion ?? '—'} · Minecraft {minecraft ?? '1.21.1'}
-            <br />
-            NeoForge {neoforge ?? '21.1.250'}
-          </div>
-
-          <button type="button" className="bevel-btn" disabled={busy} onClick={onPlay}>
-            {busy ? 'Готовим…' : 'Играть'}
-          </button>
-          <p className="helper">Скачаем сборку и сразу зайдём на сервер</p>
-          {error && <div className="error-box">{error}</div>}
-        </aside>
-
-        <LauncherLogPanel followSession={busy} />
+            <button type="button" className="bevel-btn" disabled={busy} onClick={onPlay}>
+              {busy ? 'Готовим…' : 'Играть'}
+            </button>
+            <p className="helper">Скачаем сборку и сразу зайдём на сервер</p>
+            {error && <div className="error-box">{error}</div>}
+          </aside>
+        </div>
       </div>
     </div>
   )

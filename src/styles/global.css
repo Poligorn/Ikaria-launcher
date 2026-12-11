@@ -540,14 +540,22 @@ a {
 
 .home-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.72fr 0.9fr;
+  grid-template-columns: 1.15fr 0.85fr;
   gap: 16px;
   align-items: stretch;
   margin-top: auto;
   padding-bottom: 4px;
   flex: 1;
   min-height: 0;
-  max-height: min(420px, 48vh);
+}
+
+/* Right column: live log above the server-status / Play card. */
+.play-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  min-width: 0;
 }
 
 .section-label {
@@ -608,7 +616,7 @@ a {
 
 .play-card {
   padding: 16px;
-  align-self: end;
+  flex-shrink: 0;
 }
 
 .log-panel {
@@ -619,6 +627,7 @@ a {
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  flex: 1;
   overflow: hidden;
 }
 
@@ -1155,13 +1164,6 @@ a {
   .account-actions .label {
     display: none;
   }
-  .home-grid {
-    grid-template-columns: 1fr;
-    max-height: none;
-  }
-
-  .log-panel {
-    min-height: 180px;
-    max-height: 240px;
-  }
+  /* Keep the two-column Home layout (log above the Play card) so the
+     stack still fits the minimum 1100x640 window. */
 }
