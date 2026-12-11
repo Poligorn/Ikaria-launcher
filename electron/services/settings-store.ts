@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { normalizeSettings } from '../../shared/settings'
 import { DEFAULT_SETTINGS, type LauncherSettings } from '../../shared/types'
 import { getSettingsPath } from './paths'
 
@@ -7,7 +8,7 @@ export function loadSettings(): LauncherSettings {
   if (!existsSync(path)) return { ...DEFAULT_SETTINGS }
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<LauncherSettings>
-    return { ...DEFAULT_SETTINGS, ...raw }
+    return normalizeSettings(raw)
   } catch {
     return { ...DEFAULT_SETTINGS }
   }

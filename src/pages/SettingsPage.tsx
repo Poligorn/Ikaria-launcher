@@ -1,5 +1,6 @@
 import type { LauncherSettings } from '@shared/types'
 import { MIN_MEMORY_GB } from '@shared/types'
+import { DEV_CHANNEL_WARNING, channelChangeAction } from '@shared/settings'
 import { useMemo, useState } from 'react'
 
 interface Props {
@@ -22,6 +23,7 @@ export function SettingsPage({
   onDone,
 }: Props) {
   const [copied, setCopied] = useState(false)
+  const [devWarningOpen, setDevWarningOpen] = useState(false)
   const fill = useMemo(() => {
     const min = MIN_MEMORY_GB
     const max = 16
@@ -71,7 +73,14 @@ export function SettingsPage({
             <select
               id="channel"
               value={settings.packChannel}
-              onChange={(e) => onChange({ packChannel: e.target.value as 'stable' | 'dev' })}
+              onChange={(e) => {
+                const next = e.target.value as 'stable' | 'dev'
+                const action = channelChangeAction(settings.packChannel, next)
+                if (action === 'apply') onChange({ packChannel: next })
+                // 'confirm': the select stays controlled by settings, so the value
+                // only changes after the user accepts the warning.
+                if (action === 'confirm') setDevWarningOpen(true)
+              }}
             >
               <option value="stable">Stable (main)</option>
               <option value="dev">Тестовые сборки (dev)</option>
@@ -132,6 +141,36 @@ export function SettingsPage({
           </button>
         </div>
       </div>
+      {devWarningOpen && (
+        <div className="modal-backdrop" onClick={() => setDevWarningOpen(false)}>
+          <div
+            className="modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="dev-warning-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="dev-warning-title">Тестовые сборки</h3>
+            <p>{DEV_CHANNEL_WARNING}</p>
+            <div className="modal-actions">
+              <button type="button" className="ghost-btn inline" onClick={() => setDevWarningOpen(false)}>
+                Отмена
+              </button>
+              <button
+                type="button"
+                className="bevel-btn"
+                style={{ width: 'auto' }}
+                onClick={() => {
+                  setDevWarningOpen(false)
+                  onChange({ packChannel: 'dev' })
+                }}
+              >
+                Понятно, продолжить
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
