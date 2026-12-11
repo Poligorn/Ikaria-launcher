@@ -643,17 +643,12 @@ button,
 .home-header {
   margin-top: 4px;
   flex-shrink: 0;
-  /* Shrink the header to the logo width so the texts above and below
-     the logo can be centered on the logo's axis and kept within it. */
+  /* Match the left (news) column of .home-grid (1.15fr of 2fr with 16px gap)
+     so the enlarged logo and its texts sit horizontally centered over the news tab. */
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Logo aspect ratio 462x184 (public/ui/logo-aeronautics-ikaria.png) → width follows the
-     rendered logo height. Update both numbers if the image is replaced. */
-  --logo-h: clamp(72px, 12vh, 110px);
-  --logo-w-px: 462;
-  --logo-h-px: 184;
-  width: calc(var(--logo-h) * var(--logo-w-px) / var(--logo-h-px));
+  width: calc((100% - 16px) * 1.15 / 2);
   max-width: 100%;
 }
 
@@ -671,9 +666,12 @@ button,
 
 .logo-img {
   display: block;
-  margin: 10px 0 8px;
-  height: var(--logo-h, clamp(72px, 12vh, 110px));
-  width: auto;
+  margin: 8px 0 8px;
+  /* Roughly the width of the news column (slightly inset), preserving 462x184 aspect ratio
+     while capping height on short viewports so the news column keeps breathing room. */
+  width: min(92%, calc(clamp(120px, 24vh, 210px) * 462 / 184));
+  height: auto;
+  aspect-ratio: 462 / 184;
   image-rendering: pixelated;
   filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.18));
 }
