@@ -247,12 +247,35 @@ a {
   width: auto;
 }
 
-/* ===== Sky stage ===== */
+/* ===== Sky stage (time-of-day) ===== */
 .stage {
   position: relative;
   min-width: 0;
   overflow: hidden;
-  /* Smooth vertical sky — no mid seams, no baked mockup border lines */
+  /* Fallback while layers fade in — matches day signature */
+  background: #2f74b0;
+}
+
+.sky-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sky-gradient {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+.sky-gradient.is-active {
+  opacity: 1;
+}
+
+/* Day — current Ikaria signature blue */
+.sky-gradient-day {
   background: linear-gradient(
     180deg,
     #163f74 0%,
@@ -264,20 +287,116 @@ a {
   );
 }
 
-.sky-layer {
+/* Dawn — cool morning blue → soft peach/rose horizon */
+.sky-gradient-dawn {
+  background: linear-gradient(
+    180deg,
+    #3a5f8c 0%,
+    #5a7eab 22%,
+    #8aa8c8 45%,
+    #c9b0b0 68%,
+    #e6c4a8 85%,
+    #f0d2b8 100%
+  );
+}
+
+/* Sunset — indigo top → terracotta / amber-gold horizon */
+.sky-gradient-sunset {
+  background: linear-gradient(
+    180deg,
+    #1a2548 0%,
+    #2c3a6e 18%,
+    #5a4a7a 40%,
+    #b45a3a 62%,
+    #d4843a 80%,
+    #e8b45a 100%
+  );
+}
+
+/* Dusk — deep indigo → muted violet/slate */
+.sky-gradient-dusk {
+  background: linear-gradient(
+    180deg,
+    #0e1228 0%,
+    #1a1f3d 25%,
+    #2a2f52 50%,
+    #3d3a5c 72%,
+    #4a4e68 100%
+  );
+}
+
+/* Night — midnight navy */
+.sky-gradient-night {
+  background: linear-gradient(
+    180deg,
+    #050816 0%,
+    #0a1024 28%,
+    #121a32 55%,
+    #1a2438 78%,
+    #222c40 100%
+  );
+}
+
+.sky-stars {
   position: absolute;
   inset: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
   pointer-events: none;
-  z-index: 0;
+}
+
+.sky-stars.is-on {
+  opacity: 0.85;
+}
+
+.sky-stars i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #e8eef8;
+  box-shadow: 1px 0 0 #c8d4e8;
+  image-rendering: pixelated;
+}
+
+.sky-stars i:nth-child(3n) {
+  width: 1px;
+  height: 1px;
+  opacity: 0.7;
+}
+
+.sky-stars i:nth-child(5n) {
+  width: 3px;
+  height: 1px;
 }
 
 .sky-clouds-top {
   position: absolute;
   inset: 0;
   opacity: 0.22;
+  transition: opacity 1.5s ease, filter 1.5s ease;
   background-image:
     linear-gradient(180deg, rgba(180, 205, 230, 0.18) 0%, transparent 28%),
     linear-gradient(90deg, rgba(200, 220, 238, 0.08) 0%, transparent 40%);
+}
+
+.sky-phase-dawn .sky-clouds-top {
+  opacity: 0.28;
+  filter: sepia(0.25) saturate(1.1) hue-rotate(-15deg);
+}
+
+.sky-phase-sunset .sky-clouds-top {
+  opacity: 0.2;
+  filter: sepia(0.45) saturate(1.2) hue-rotate(-25deg);
+}
+
+.sky-phase-dusk .sky-clouds-top {
+  opacity: 0.12;
+  filter: saturate(0.6) brightness(0.75);
+}
+
+.sky-phase-night .sky-clouds-top {
+  opacity: 0.08;
+  filter: saturate(0.4) brightness(0.55);
 }
 
 .sky-clouds-bottom {
@@ -297,6 +416,64 @@ a {
   display: block;
   image-rendering: pixelated;
   opacity: 0.9;
+  transition: opacity 1.5s ease;
+}
+
+.sky-clouds-fill-main {
+  fill: #f2f7fc;
+  transition: fill 1.5s ease;
+}
+
+.sky-clouds-fill-soft {
+  fill: #e4eef8;
+  transition: fill 1.5s ease;
+}
+
+.sky-clouds-day .sky-clouds-fill-main {
+  fill: #f2f7fc;
+}
+.sky-clouds-day .sky-clouds-fill-soft {
+  fill: #e4eef8;
+}
+
+.sky-clouds-dawn .sky-clouds-fill-main {
+  fill: #f6e6d8;
+}
+.sky-clouds-dawn .sky-clouds-fill-soft {
+  fill: #ecd2c4;
+}
+.sky-clouds-dawn {
+  opacity: 0.88;
+}
+
+.sky-clouds-sunset .sky-clouds-fill-main {
+  fill: #f0c9a0;
+}
+.sky-clouds-sunset .sky-clouds-fill-soft {
+  fill: #e0a878;
+}
+.sky-clouds-sunset {
+  opacity: 0.82;
+}
+
+.sky-clouds-dusk .sky-clouds-fill-main {
+  fill: #8a90a8;
+}
+.sky-clouds-dusk .sky-clouds-fill-soft {
+  fill: #6e748c;
+}
+.sky-clouds-dusk {
+  opacity: 0.55;
+}
+
+.sky-clouds-night .sky-clouds-fill-main {
+  fill: #4a5568;
+}
+.sky-clouds-night .sky-clouds-fill-soft {
+  fill: #3a4454;
+}
+.sky-clouds-night {
+  opacity: 0.4;
 }
 
 .stage-content {
@@ -341,7 +518,8 @@ a {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .logo-img {
@@ -356,7 +534,8 @@ a {
 .tagline {
   margin: 0;
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .home-grid {
@@ -374,8 +553,9 @@ a {
   margin: 0 0 8px;
   font-size: 13px;
   letter-spacing: 0.16em;
-  color: #cfe0f2;
+  color: #e8f1fa;
   text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .news-stack {
@@ -602,6 +782,7 @@ a {
   color: #fff;
   font-size: 15px;
   padding: 6px 4px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
 .install-logo {
