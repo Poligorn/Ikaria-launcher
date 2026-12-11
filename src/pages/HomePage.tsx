@@ -1,4 +1,5 @@
 import type { NewsItem, ServerStatus } from '@shared/types'
+import { signalBarsFromLatency } from '@shared/server-status'
 
 interface Props {
   server: ServerStatus
@@ -38,6 +39,7 @@ export function HomePage({
   const online = server.online
   const players = server.players
   const items = news.slice(0, 4)
+  const bars = signalBarsFromLatency(online, server.latencyMs)
 
   return (
     <div className="home-view">
@@ -86,10 +88,12 @@ export function HomePage({
             </div>
             <div className="ping" style={{ color: online ? undefined : 'var(--text-muted)' }}>
               <span className="ping-bars" aria-hidden>
-                <i />
-                <i />
-                <i />
-                <i />
+                {[0, 1, 2, 3].map((i) => (
+                  <i
+                    key={i}
+                    className={i < bars.active ? `on tone-${bars.tone}` : undefined}
+                  />
+                ))}
               </span>
               {online && server.latencyMs != null ? `${server.latencyMs} мс` : '—'}
             </div>

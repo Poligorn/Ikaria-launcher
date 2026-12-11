@@ -220,11 +220,6 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand-block">
-          <h1 className="brand-title">IKARIA</h1>
-          <p className="brand-sub">Aeronautics</p>
-        </div>
-
         <nav className="nav">
           <button
             type="button"

@@ -89,36 +89,17 @@ a {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 22px 14px 14px;
+  padding: 28px 14px 14px;
   background: var(--sidebar);
   border-right: 2px solid #0b1016;
   z-index: 2;
-}
-
-.brand-block {
-  padding: 4px 8px 10px;
-}
-
-.brand-block .brand-title {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--terracotta);
-  line-height: 1;
-}
-
-.brand-block .brand-sub {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: #c5ced8;
-  letter-spacing: 0.04em;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding-top: 4px;
 }
 
 .nav-btn {
@@ -501,7 +482,19 @@ a {
 .ping-bars i {
   display: block;
   width: 3px;
+  background: #8a939e;
+}
+
+.ping-bars i.on.tone-green {
   background: var(--ok);
+}
+
+.ping-bars i.on.tone-amber {
+  background: #d6a23a;
+}
+
+.ping-bars i.on.tone-red {
+  background: #e06868;
 }
 
 .ping-bars i:nth-child(1) {
@@ -882,15 +875,11 @@ a {
   .app-shell {
     grid-template-columns: 72px 1fr;
   }
-  .brand-block .brand-sub,
   .nav-btn span,
   .social-btn span,
   .account-meta,
   .account-actions .label {
     display: none;
-  }
-  .brand-block .brand-title {
-    font-size: 14px;
   }
   .home-grid {
     grid-template-columns: 1fr;
