@@ -13,13 +13,14 @@ import {
 import { compareSemver, getManifest, refreshManifest } from './manifest'
 import { ensureJava21, detectJavaVersion, resolveJavaPath } from './java'
 import { ensureMinecraftAndNeoForge } from './install-game'
-import { syncPackwiz, readInstalledMeta } from './packwiz-sync'
+import { syncPackwiz, readInstalledMeta, type PackSyncProgress } from './packwiz-sync'
 import { launchGame } from './launch'
 import { pingMinecraftServer } from './server-ping'
 import { loadSettings, saveSettings } from './settings-store'
 import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
 import { buildDiagnosticsReport, formatDiagnostics } from './diagnostics'
 import { parsePackToml } from '../../shared/packwiz'
+import { packProgressPhase } from '../../shared/install-ui'
 import { getGameRoot, getInstanceDir } from './paths'
 import { loadNewsFeed } from './news-feed'
 import { arch, platform } from 'node:os'
@@ -220,24 +221,46 @@ export async function play(win: BrowserWindow | null): Promise<void> {
     })
     if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
 
-    stageProgress(win, 4, 'Синхронизируем сборку…', undefined, 0.05)
+    progress(win, {
+      phase: 'verify',
+      label: 'Проверяем сборку…',
+      current: 4,
+      total: 5,
+      percent: 60,
+      detail: '4 из 5 · Проверка сборки',
+    })
     const sync = await syncPackwiz({
       packTomlUrl: packUrl,
       gameDir: settings.gameDir,
       allowCustomMods: settings.allowCustomMods,
       signal,
-      onProgress: (p) =>
-        stageProgress(
-          win,
-          4,
-          p.label,
-          p.detail ? `${p.current}/${p.total} · ${p.detail}` : `${p.current}/${p.total}`,
-          Math.min(1, p.current / Math.max(p.total, 1)),
-        ),
+      onProgress: (p: PackSyncProgress) => {
+        const phase = packProgressPhase(p.kind)
+        const fraction = Math.min(1, p.current / Math.max(p.total, 1))
+        const pctBase = ((4 - 1) / STAGE_LABELS.length) * 100
+        const percent = Math.min(99, Math.round(pctBase + (fraction * 100) / STAGE_LABELS.length))
+        progress(win, {
+          phase,
+          label: p.label,
+          current: 4,
+          total: 5,
+          percent,
+          detail: p.detail
+            ? `${p.current}/${p.total} · ${p.detail}`
+            : `${p.current}/${p.total}`,
+        })
+      },
     })
     if (signal.aborted) throw new DOMException('Отменено', 'AbortError')
 
-    stageProgress(win, 5, 'Запускаем игру…', sync.pack.version, 0.7)
+    progress(win, {
+      phase: 'launch',
+      label: 'Запускаем игру…',
+      current: 5,
+      total: 5,
+      percent: 92,
+      detail: sync.pack.version,
+    })
 
     const host = settings.quickPlay
       ? `${manifest.server.host}${

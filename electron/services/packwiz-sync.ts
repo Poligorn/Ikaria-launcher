@@ -35,6 +35,8 @@ export interface PackSyncProgress {
   current: number
   total: number
   detail?: string
+  /** verify = hash check only; download = real transfers; done = sync finished */
+  kind?: 'verify' | 'download' | 'done'
 }
 
 export interface PackSyncControls {
@@ -176,7 +178,13 @@ export async function syncPackwiz(options: {
   signal?: AbortSignal
 }): Promise<{ pack: PackwizPack; checked: number; downloaded: number; deleted: number }> {
   const instanceDir = getInstanceDir(options.gameDir)
-  options.onProgress?.({ label: 'Читаем манифест сборки…', current: 0, total: 1 })
+  options.onProgress?.({
+    kind: 'verify',
+    label: 'Проверяем сборку…',
+    current: 0,
+    total: 1,
+    detail: 'Читаем манифест',
+  })
 
   const { pack, baseUrl } = await loadPack(options.packTomlUrl, options.signal)
   const index = await loadIndex(baseUrl, pack, options.signal)
@@ -184,11 +192,24 @@ export async function syncPackwiz(options: {
 
   const desired: PackwizIndexEntry[] = expanded.map((e) => e.entry)
   const localHashes = new Map<string, string>()
+  const verifyTotal = Math.max(expanded.length, 1)
+  let verified = 0
 
   // Hash jars/assets; treat preserve / config/* as already satisfied when present
   // (game rewrites configs after first launch — see PRESERVE_EXISTING_PREFIXES).
   for (const item of expanded) {
+    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
     const abs = join(instanceDir, item.destRel)
+    verified++
+    if (verified === 1 || verified === verifyTotal || verified % 25 === 0) {
+      options.onProgress?.({
+        kind: 'verify',
+        label: 'Проверяем сборку…',
+        current: verified,
+        total: verifyTotal,
+        detail: item.destRel,
+      })
+    }
     if (!existsSync(abs)) continue
     if (shouldPreserve(item.entry, true) && !options.repair) {
       localHashes.set(item.destRel, item.entry.hash)
@@ -224,6 +245,16 @@ export async function syncPackwiz(options: {
       )
     : 1
 
+  if (total > 0) {
+    options.onProgress?.({
+      kind: 'download',
+      label: 'Обновляем сборку…',
+      current: 0,
+      total,
+      detail: `Нужно скачать: ${total}`,
+    })
+  }
+
   await mapPool(
     downloadPlan,
     concurrency,
@@ -233,6 +264,7 @@ export async function syncPackwiz(options: {
       if (shouldPreserve(item.entry, existsSync(abs)) && !options.repair) {
         downloaded++
         options.onProgress?.({
+          kind: 'download',
           label: 'Обновляем сборку…',
           current: downloaded,
           total: Math.max(total, 1),
@@ -248,6 +280,7 @@ export async function syncPackwiz(options: {
       }
       downloaded++
       options.onProgress?.({
+        kind: 'download',
         label: 'Обновляем сборку…',
         current: downloaded,
         total: Math.max(total, 1),
@@ -283,7 +316,8 @@ export async function syncPackwiz(options: {
   )
 
   options.onProgress?.({
-    label: 'Сборка актуальна',
+    kind: 'done',
+    label: total > 0 ? 'Сборка обновлена' : 'Сборка актуальна',
     current: desired.length,
     total: desired.length,
   })

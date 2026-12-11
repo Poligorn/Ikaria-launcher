@@ -1,4 +1,5 @@
 import type { SyncProgress } from '@shared/types'
+import { installScreenLead, installScreenTitle } from '@shared/install-ui'
 
 interface Props {
   progress: SyncProgress
@@ -11,8 +12,8 @@ export function InstallPage({ progress, installing, onBack, onCancel }: Props) {
   const percent =
     progress.percent ??
     (progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0)
-  const updating = /обнов/i.test(progress.label)
-  const title = updating ? 'Обновляем сборку' : 'Устанавливаем сборку'
+  const title = installScreenTitle(progress)
+  const lead = installScreenLead(progress)
   const stageText =
     progress.detail ||
     (progress.total > 0 ? `${progress.current} из ${progress.total}` : 'Подготовка…')
@@ -28,12 +29,8 @@ export function InstallPage({ progress, installing, onBack, onCancel }: Props) {
         alt="Aeronautics Ikaria"
       />
       <div className="install-panel">
-        <h2>{progress.phase === 'error' ? 'Что-то пошло не так' : title}</h2>
-        <p className="lead">
-          {progress.phase === 'error'
-            ? progress.error || 'Ошибка установки'
-            : 'Один раз, дальше запуск в один клик'}
-        </p>
+        <h2>{title}</h2>
+        <p className="lead">{lead}</p>
         <div className="seg-track" aria-hidden>
           <div className="seg-fill" style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
         </div>

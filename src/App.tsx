@@ -52,7 +52,15 @@ const fallbackManifest: LauncherManifest = {
   },
 }
 
-const INSTALL_PHASES = new Set(['java', 'minecraft', 'neoforge', 'pack', 'launch', 'manifest'])
+const INSTALL_PHASES = new Set([
+  'java',
+  'minecraft',
+  'neoforge',
+  'verify',
+  'pack',
+  'launch',
+  'manifest',
+])
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')

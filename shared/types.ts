@@ -112,6 +112,7 @@ export type SyncPhase =
   | 'java'
   | 'minecraft'
   | 'neoforge'
+  | 'verify'
   | 'pack'
   | 'launch'
   | 'running'

@@ -102,12 +102,12 @@ await page.evaluate(() => {
 await sleep(300)
 await page.evaluate(() => {
   window.__sync?.({
-    phase: 'pack',
-    label: 'Обновляем сборку…',
+    phase: 'verify',
+    label: 'Проверяем сборку…',
     current: 4,
     total: 5,
     percent: 62,
-    detail: '4 из 5 · Моды сборки',
+    detail: '128/200 · mods/create.jar',
   })
 })
 await sleep(700)
