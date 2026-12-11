@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ALWAYS_PRESERVE,
+  PRESERVE_EXISTING_PREFIXES,
   diffPackFiles,
   isClientSyncPath,
   metafileTargetPath,
@@ -95,6 +96,15 @@ describe('preserve rules', () => {
     expect(shouldPreserve({ file: 'servers.dat', hash: 'x', preserve: true }, true)).toBe(true)
   })
 
+  it('preserves existing config/ and defaultconfigs/ paths (game mutates them)', () => {
+    expect(PRESERVE_EXISTING_PREFIXES).toContain('config/')
+    expect(shouldPreserve({ file: 'config/foo.toml', hash: 'pack' }, true)).toBe(true)
+    expect(shouldPreserve({ file: 'config/foo.toml', hash: 'pack' }, false)).toBe(false)
+    expect(shouldPreserve({ file: 'defaultconfigs/bar.toml', hash: 'pack' }, true)).toBe(true)
+    // mods still hash-diffed
+    expect(shouldPreserve({ file: 'mods/a.jar', hash: '1' }, true)).toBe(false)
+  })
+
   it('filters client sync paths', () => {
     expect(isClientSyncPath('mods/a.jar')).toBe(true)
     expect(isClientSyncPath('config/a.toml')).toBe(true)
@@ -131,6 +141,46 @@ describe('hash diffing', () => {
       localExtraMods: ['mods/extra.jar'],
     })
     expect(diff.toDelete).toEqual([])
+  })
+
+  it('cache-hit on relaunch: matching jars + modified configs are not re-downloaded', () => {
+    const desired = [
+      { file: 'mods/a.jar', hash: 'aaa' },
+      { file: 'mods/b.jar', hash: 'bbb' },
+      { file: 'config/neoforge-client.toml', hash: 'pack-config-v1' },
+      { file: 'config/create-common.toml', hash: 'pack-config-v1' },
+      { file: 'defaultconfigs/example.toml', hash: 'pack-dc-v1' },
+      { file: 'options.txt', hash: 'pack-options' },
+    ]
+    // After first Minecraft launch: jars unchanged, configs rewritten by the game
+    const local = new Map([
+      ['mods/a.jar', 'aaa'],
+      ['mods/b.jar', 'bbb'],
+      ['config/neoforge-client.toml', 'game-rewrote-this'],
+      ['config/create-common.toml', 'game-rewrote-this-too'],
+      ['defaultconfigs/example.toml', 'also-touched'],
+      ['options.txt', 'user-options'],
+    ])
+    const diff = diffPackFiles(desired, local)
+    expect(diff.toDownload).toEqual([])
+    expect(diff.upToDate.map((f) => f.file).sort()).toEqual([
+      'config/create-common.toml',
+      'config/neoforge-client.toml',
+      'defaultconfigs/example.toml',
+      'mods/a.jar',
+      'mods/b.jar',
+      'options.txt',
+    ])
+  })
+
+  it('still downloads missing configs and changed jars', () => {
+    const desired = [
+      { file: 'mods/a.jar', hash: 'aaa' },
+      { file: 'config/new.toml', hash: 'cfg' },
+    ]
+    const local = new Map([['mods/a.jar', 'old-hash']])
+    const diff = diffPackFiles(desired, local)
+    expect(diff.toDownload.map((f) => f.file).sort()).toEqual(['config/new.toml', 'mods/a.jar'])
   })
 })
 

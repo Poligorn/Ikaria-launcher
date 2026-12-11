@@ -12,6 +12,16 @@ export const ALWAYS_PRESERVE = new Set([
   'servers.dat',
 ])
 
+/**
+ * Prefixes that are kept once present on disk (unless repair=true).
+ *
+ * Minecraft / NeoForge / mods rewrite many pack `config/*` files on first launch.
+ * Packwiz marks those with `preserve = true`, but MC-Ikaria currently ships none.
+ * Without this, every relaunch treats ~all configs as dirty and re-downloads them
+ * (looks like a full modpack re-download even when jars are unchanged).
+ */
+export const PRESERVE_EXISTING_PREFIXES = ['config/', 'defaultconfigs/'] as const
+
 /** Directories / prefixes synced from the pack index for the client instance. */
 export const CLIENT_SYNC_PREFIXES = [
   'mods/',
@@ -110,9 +120,11 @@ export function shouldPreserve(
   entry: PackwizIndexEntry,
   localExists: boolean,
 ): boolean {
+  if (!localExists) return false
   const normalized = entry.file.replace(/\\/g, '/')
-  if (ALWAYS_PRESERVE.has(normalized) && localExists) return true
-  if (entry.preserve && localExists) return true
+  if (ALWAYS_PRESERVE.has(normalized)) return true
+  if (entry.preserve) return true
+  if (PRESERVE_EXISTING_PREFIXES.some((p) => normalized.startsWith(p))) return true
   return false
 }
 

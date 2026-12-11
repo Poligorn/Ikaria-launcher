@@ -185,6 +185,8 @@ export async function syncPackwiz(options: {
   const desired: PackwizIndexEntry[] = expanded.map((e) => e.entry)
   const localHashes = new Map<string, string>()
 
+  // Hash jars/assets; treat preserve / config/* as already satisfied when present
+  // (game rewrites configs after first launch — see PRESERVE_EXISTING_PREFIXES).
   for (const item of expanded) {
     const abs = join(instanceDir, item.destRel)
     if (!existsSync(abs)) continue
