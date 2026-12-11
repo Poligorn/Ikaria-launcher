@@ -3,7 +3,8 @@
   "server": {
     "host": "mc-asi.online",
     "port": 25565,
-    "name": "Ikaria Online RU"
+    "name": "Ikaria Online RU",
+    "maintenance": false
   },
   "pack": {
     "stable": "https://raw.githubusercontent.com/Poligorn/MC-Ikaria/main/pack.toml",

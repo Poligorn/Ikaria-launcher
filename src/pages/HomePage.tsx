@@ -1,5 +1,5 @@
 import type { NewsItem, ServerStatus } from '@shared/types'
-import { signalBarsFromLatency } from '@shared/server-status'
+import { MAINTENANCE_LABEL, signalBarsFromLatency } from '@shared/server-status'
 import { LauncherLogPanel } from '../components/LauncherLogPanel'
 
 interface Props {
@@ -40,7 +40,8 @@ export function HomePage({
   const online = server.online
   const players = server.players
   const items = news.slice(0, 3)
-  const bars = signalBarsFromLatency(online, server.latencyMs)
+  const maintenance = server.maintenance === true
+  const bars = signalBarsFromLatency(online && !maintenance, server.latencyMs)
 
   return (
     <div className="home-view">
@@ -86,11 +87,21 @@ export function HomePage({
 
           <aside className="play-card">
             <div className="status-row">
-              <div className={`status-left ${online ? '' : 'offline'}`}>
-                <span className={`status-sq ${online ? '' : 'off'}`} />
-                {online ? 'Сервер работает' : 'Сервер недоступен'}
+              <div
+                className={`status-left ${maintenance ? 'maintenance' : online ? '' : 'offline'}`}
+                title={maintenance ? MAINTENANCE_LABEL : undefined}
+              >
+                <span className={`status-sq ${maintenance ? 'warn' : online ? '' : 'off'}`} />
+                {maintenance
+                  ? MAINTENANCE_LABEL
+                  : online
+                    ? 'Сервер работает'
+                    : 'Сервер недоступен'}
               </div>
-              <div className="ping" style={{ color: online ? undefined : 'var(--text-muted)' }}>
+              <div
+                className="ping"
+                style={{ color: online && !maintenance ? undefined : 'var(--text-muted)' }}
+              >
                 <span className="ping-bars" aria-hidden>
                   {[0, 1, 2, 3].map((i) => (
                     <i
@@ -99,13 +110,13 @@ export function HomePage({
                     />
                   ))}
                 </span>
-                {online && server.latencyMs != null ? `${server.latencyMs} мс` : '—'}
+                {online && !maintenance && server.latencyMs != null ? `${server.latencyMs} мс` : '—'}
               </div>
             </div>
 
             <div className="players">
-              <strong>{online && players ? players.online : '—'}</strong>
-              <span>из {online && players ? players.max : '—'} игроков</span>
+              <strong>{online && !maintenance && players ? players.online : '—'}</strong>
+              <span>из {online && !maintenance && players ? players.max : '—'} игроков</span>
             </div>
 
             <div className="version-lines">

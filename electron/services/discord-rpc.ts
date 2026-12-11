@@ -1,4 +1,5 @@
 import RPC from 'discord-rpc'
+import { presenceServerState } from '../../shared/server-status'
 import type { LauncherManifest, ServerStatus } from '../../shared/types'
 
 let client: RPC.Client | null = null
@@ -61,10 +62,7 @@ export async function setLauncherPresence(
     .slice(0, 2)
     .map((b) => ({ label: b.label, url: b.url }))
 
-  const players =
-    status?.online && status.players
-      ? `Онлайн ${status.players.online}/${status.players.max}`
-      : undefined
+  const players = presenceServerState(status)
 
   try {
     await c.setActivity({

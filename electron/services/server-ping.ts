@@ -2,6 +2,7 @@ import { promises as dns } from 'node:dns'
 import { connect } from 'node:net'
 import {
   MC_PROTOCOL_1_21_1,
+  motdToPlainText,
   offlineStatus,
   parseHostPort,
   pickSrvTarget,
@@ -103,10 +104,7 @@ function statusFromJson(data: StatusJson, latencyMs: number): ServerStatus {
       : undefined,
     version: data.version?.name,
     latencyMs,
-    motd:
-      typeof data.description === 'string'
-        ? data.description
-        : JSON.stringify(data.description ?? ''),
+    motd: motdToPlainText(data.description),
     checkedAt: new Date().toISOString(),
   }
 }
@@ -263,6 +261,7 @@ export function parseMcStatusIo(data: unknown): ServerStatus | null {
     players?: { online?: number; max?: number }
     version?: { name_clean?: string; name_raw?: string }
     roundTripLatency?: number
+    motd?: { clean?: string; raw?: string }
   }
   if (!d.online) return offlineStatus('http: offline')
   return {
@@ -273,6 +272,7 @@ export function parseMcStatusIo(data: unknown): ServerStatus | null {
         : undefined,
     version: d.version?.name_clean || d.version?.name_raw,
     latencyMs: typeof d.roundTripLatency === 'number' ? d.roundTripLatency : undefined,
+    motd: motdToPlainText(d.motd?.clean ?? d.motd?.raw),
     checkedAt: new Date().toISOString(),
   }
 }
@@ -284,6 +284,7 @@ export function parseMcSrvStat(data: unknown): ServerStatus | null {
     online?: boolean
     players?: { online?: number; max?: number }
     version?: string
+    motd?: { clean?: string[] }
   }
   if (!d.online) return offlineStatus('http: offline')
   return {
@@ -293,6 +294,7 @@ export function parseMcSrvStat(data: unknown): ServerStatus | null {
         ? { online: d.players.online, max: d.players.max }
         : undefined,
     version: typeof d.version === 'string' ? d.version : undefined,
+    motd: motdToPlainText(d.motd?.clean?.join(' ')),
     checkedAt: new Date().toISOString(),
   }
 }

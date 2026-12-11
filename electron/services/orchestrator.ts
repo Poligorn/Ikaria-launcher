@@ -1,12 +1,15 @@
 import { BrowserWindow, dialog } from 'electron'
 import { createOfflineProfile, createElybyProfile, validateNickname } from '../../shared/auth'
 import { fetchTextWithRetry } from '../../shared/http'
+import { applyMaintenance } from '../../shared/server-status'
 import {
   DEFAULT_SETTINGS,
   LAUNCHER_VERSION,
   MIN_MEMORY_GB,
+  type LauncherManifest,
   type LauncherSettings,
   type PlayerProfile,
+  type ServerStatus,
   type SyncProgress,
   type UpdateBanner,
 } from '../../shared/types'
@@ -144,7 +147,7 @@ async function refreshPresence(): Promise<void> {
   if (!settings.discordRpc) return
   try {
     const manifest = getManifest()
-    const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+    const status = await getServerStatus(manifest)
     await setLauncherPresence(manifest, status, presenceMode)
   } catch {
     /* Discord not running → ignore */
@@ -180,9 +183,15 @@ export function clearProfile(): LauncherSettings {
   return updateSettings({ nickname: '', authProvider: 'offline', elybyUsername: undefined })
 }
 
+/** Ping the server and flag maintenance / whitelist mode (manifest flag, MOTD markers, max=0). */
+async function getServerStatus(manifest: LauncherManifest): Promise<ServerStatus> {
+  const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+  return applyMaintenance(status, manifest.server.maintenance === true)
+}
+
 export async function refreshServerStatus() {
   const m = getManifest()
-  return pingMinecraftServer(m.server.host, m.server.port)
+  return getServerStatus(m)
 }
 
 export async function fetchNews() {
@@ -347,7 +356,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
       detail: 'Игра запущена',
     })
     launcherLog.info('Game process started', { versionId: installed.versionId })
-    const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+    const status = await getServerStatus(manifest)
     presenceMode = 'game'
     await setLauncherPresence(manifest, status, 'game')
     const backToLauncher = () => {
@@ -471,7 +480,7 @@ export async function bootstrapPresence(): Promise<void> {
     enabled: settings.discordRpc,
     applicationId: settings.discordApplicationId || manifest.discord?.applicationId,
   })
-  const status = await pingMinecraftServer(manifest.server.host, manifest.server.port)
+  const status = await getServerStatus(manifest)
   presenceMode = 'launcher'
   await setLauncherPresence(manifest, status, 'launcher')
 }

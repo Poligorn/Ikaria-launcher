@@ -15,6 +15,8 @@ export interface LauncherManifest {
     host: string
     port: number
     name: string
+    /** Manual switch: set true in launcher.json to show «Сервер на техническом обслуживании». */
+    maintenance?: boolean
   }
   pack: {
     stable: string
@@ -134,7 +136,11 @@ export interface ServerStatus {
   players?: { online: number; max: number }
   version?: string
   latencyMs?: number
+  /** Plain-text MOTD (formatting codes / JSON components flattened). */
   motd?: string
+  /** True when the server is in maintenance / whitelist mode (see detectMaintenance). */
+  maintenance?: boolean
+  maintenanceReason?: 'manifest' | 'motd' | 'max-players-zero'
   checkedAt: string
   error?: string
 }

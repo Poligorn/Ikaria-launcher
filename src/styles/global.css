@@ -18,6 +18,8 @@
   --ok: #3ecf6a;
   --ok-text: #8dffb0;
   --danger: #e06868;
+  --warn: #e8b923;
+  --warn-text: #ffd95a;
   --sky-top: #1a4f8a;
   --sky-mid: #3d86bf;
   --sky-bot: #a8cce6;
@@ -834,6 +836,12 @@ button,
   color: var(--text-muted);
 }
 
+/* Maintenance / whitelist: yellow indicator + text */
+.status-left.maintenance {
+  color: var(--warn-text);
+  line-height: 1.25;
+}
+
 .status-sq {
   width: 10px;
   height: 10px;
@@ -846,7 +854,8 @@ button,
 }
 
 .status-sq.warn {
-  background: #d6a23a;
+  background: var(--warn);
+  flex-shrink: 0;
 }
 
 .ping {
