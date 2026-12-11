@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, ipcMain, nativeImage, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { getSkinDataUrl } from '../services/skin-cache'
 import {
   bootstrapPresence,
   cancelPlay,
@@ -99,6 +100,9 @@ function registerIpc(): void {
   ipcMain.handle('auth:setOffline', (_e, nickname: string) => setOfflineNickname(nickname))
   ipcMain.handle('auth:elyby', (_e, username: string, password: string) => loginElyby(username, password))
   ipcMain.handle('auth:clear', () => clearProfile())
+  ipcMain.handle('skin:get', (_e, name: string, provider: 'offline' | 'elyby') =>
+    getSkinDataUrl(String(name), provider === 'elyby' ? 'elyby' : 'offline'),
+  )
   ipcMain.handle('server:ping', () => refreshServerStatus())
   ipcMain.handle('news:fetch', () => fetchNews())
   ipcMain.handle('update:check', () => checkUpdateBanner())

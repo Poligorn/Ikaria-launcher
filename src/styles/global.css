@@ -247,6 +247,11 @@ a {
   flex-shrink: 0;
 }
 
+.avatar-skin {
+  image-rendering: pixelated;
+  background: none;
+}
+
 .account-meta strong {
   display: block;
   font-size: 13px;

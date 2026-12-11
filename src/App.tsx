@@ -20,6 +20,7 @@ import {
   TelegramIcon,
 } from './icons'
 import { AccountModal } from './components/AccountModal'
+import { SkinHead } from './components/SkinHead'
 import { SkyStage } from './components/SkyStage'
 import { HomePage } from './pages/HomePage'
 import { InstallPage } from './pages/InstallPage'
@@ -287,7 +288,7 @@ export default function App() {
             className="account-row"
             title={state.profile ? `${state.profile.name} · ${accountType}` : 'Войти'}
           >
-            <div className="avatar" aria-hidden />
+            <SkinHead name={state.profile?.name} provider={state.profile?.provider} />
             <div className="account-meta">
               <strong>{state.profile?.name ?? 'Гость'}</strong>
               <span>{accountType}</span>

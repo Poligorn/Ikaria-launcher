@@ -15,6 +15,8 @@ export interface IkariaApi {
   setOffline: (nickname: string) => Promise<PlayerProfile>
   loginElyby: (username: string, password: string) => Promise<PlayerProfile>
   clearProfile: () => Promise<LauncherSettings>
+  /** Skin PNG as a data URL (cached), or null if the player has no skin. */
+  getSkin: (name: string, provider: 'offline' | 'elyby') => Promise<string | null>
   pingServer: () => Promise<ServerStatus>
   fetchNews: () => Promise<NewsFeed>
   checkUpdate: () => Promise<UpdateBanner>
@@ -36,6 +38,7 @@ const api: IkariaApi = {
   setOffline: (nickname) => ipcRenderer.invoke('auth:setOffline', nickname),
   loginElyby: (username, password) => ipcRenderer.invoke('auth:elyby', username, password),
   clearProfile: () => ipcRenderer.invoke('auth:clear'),
+  getSkin: (name, provider) => ipcRenderer.invoke('skin:get', name, provider),
   pingServer: () => ipcRenderer.invoke('server:ping'),
   fetchNews: () => ipcRenderer.invoke('news:fetch'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),

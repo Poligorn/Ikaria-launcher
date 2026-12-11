@@ -39,7 +39,10 @@ export function AccountModal({ initialNickname, onClose, onOffline, onElyby }: P
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>Аккаунт</h3>
-        <p>Основной способ — оффлайн-ник для NeoLogin. Ely.by — по желанию, для своего скина.</p>
+        <p>
+          Основной способ — оффлайн-ник для NeoLogin. Ely.by — по желанию, для своего скина. Вход через
+          Microsoft не поддерживается: сервер работает на собственной авторизации NeoLogin.
+        </p>
 
         <div className="modal-actions" style={{ justifyContent: 'flex-start' }}>
           <button type="button" className="ghost-btn inline" onClick={() => setMode('offline')}>
