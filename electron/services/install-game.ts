@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { MinecraftFolder, Version } from '@xmcl/core'
+import type { InstallRuntime } from '@xmcl/installer'
 import {
   createDefaultNodeInstallRuntime,
   createModernForgeInstallWorkflow,
@@ -23,6 +24,29 @@ export interface GameInstallProgress {
   detail?: string
 }
 
+/**
+ * Wraps the install runtime so callers learn when files are really being
+ * downloaded or a Java installer step really runs. xmcl only calls
+ * `download()` for files that are missing or invalid, so an already
+ * installed Minecraft/NeoForge never triggers it.
+ */
+function trackRealInstalls(
+  base: InstallRuntime,
+  onRealInstall: () => void,
+): InstallRuntime {
+  return {
+    ...base,
+    download: async (files) => {
+      if (files.length > 0) onRealInstall()
+      return base.download(files)
+    },
+    java: async (command) => {
+      onRealInstall()
+      return base.java(command)
+    },
+  }
+}
+
 async function installVanilla(
   folder: MinecraftFolder,
   minecraftId: string,
@@ -34,7 +58,14 @@ async function installVanilla(
     throw new Error(`Версия Minecraft ${minecraftId} не найдена в манифесте Mojang`)
   }
 
-  onProgress?.({ label: 'Скачиваем Minecraft…', current: 1, total: 4, detail: minecraftId })
+  let downloading = false
+  const runtime = trackRealInstalls(createDefaultNodeInstallRuntime(), () => {
+    if (downloading) return
+    downloading = true
+    onProgress?.({ label: 'Скачиваем Minecraft…', current: 1, total: 4, detail: minecraftId })
+  })
+
+  onProgress?.({ label: 'Проверяем Minecraft…', current: 1, total: 4, detail: minecraftId })
 
   const versionJsonFile = resolveMinecraftVersionJsonInstallFile(meta, folder)
   await executeInstallManifest(
@@ -42,19 +73,21 @@ async function installVanilla(
       schemaVersion: 1,
       tasks: [{ id: 'mc-json', type: 'files', files: [versionJsonFile] }],
     },
-    createDefaultNodeInstallRuntime(),
+    runtime,
   )
 
   const resolved = await Version.parse(folder, minecraftId)
   const jar = resolveMinecraftJarInstallFile(resolved)
   const libraries = resolveLibraryInstallFiles(resolved.libraries, folder)
 
-  onProgress?.({
-    label: 'Скачиваем библиотеки…',
-    current: 2,
-    total: 4,
-    detail: `${libraries.length} libs`,
-  })
+  if (downloading) {
+    onProgress?.({
+      label: 'Скачиваем библиотеки…',
+      current: 2,
+      total: 4,
+      detail: `${libraries.length} libs`,
+    })
+  }
 
   await executeInstallManifest(
     {
@@ -67,12 +100,14 @@ async function installVanilla(
         },
       ],
     },
-    createDefaultNodeInstallRuntime(),
+    runtime,
   )
 
-  onProgress?.({ label: 'Скачиваем ресурсы…', current: 2, total: 4 })
+  if (downloading) {
+    onProgress?.({ label: 'Скачиваем ресурсы…', current: 2, total: 4 })
+  }
   const assetMetaManifest = resolveAssetMetadataInstallManifest(resolved, folder)
-  await executeInstallManifest(assetMetaManifest, createDefaultNodeInstallRuntime())
+  await executeInstallManifest(assetMetaManifest, runtime)
   const assetFiles = await resolveAssetObjectInstallFiles(resolved, folder)
   if (assetFiles.length) {
     await executeInstallManifest(
@@ -80,7 +115,7 @@ async function installVanilla(
         schemaVersion: 1,
         tasks: [{ id: 'mc-assets', type: 'files', files: assetFiles }],
       },
-      createDefaultNodeInstallRuntime(),
+      runtime,
     )
   }
 }
@@ -145,12 +180,24 @@ export async function ensureMinecraftAndNeoForge(options: {
     installOptions,
   )
 
+  let installing = false
+  const runtime = trackRealInstalls(createDefaultNodeInstallRuntime(), () => {
+    if (installing) return
+    installing = true
+    options.onProgress?.({
+      label: 'Устанавливаем NeoForge…',
+      current: 3,
+      total: 4,
+      detail: options.neoforge,
+    })
+  })
+
   await executeInstallManifest(
     {
       schemaVersion: 1,
       tasks: [{ id: 'neoforge-installer', type: 'files', files: [installer] }],
     },
-    createDefaultNodeInstallRuntime(),
+    runtime,
   )
 
   const idGuess = `${options.minecraft}-neoforge-${options.neoforge}`
@@ -165,7 +212,7 @@ export async function ensureMinecraftAndNeoForge(options: {
       installOptions,
       side: 'client',
     }),
-    createDefaultNodeInstallRuntime(),
+    runtime,
   )
 
   const versionId =
