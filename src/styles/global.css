@@ -433,11 +433,21 @@ button,
 
 .sky-stars-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 4800px; /* STAR_TILES (3) × STAR_TILE_PX (1600) */
   /* GPU-friendly: only transform animates, on its own compositor layer. */
   will-change: transform;
-  animation-timing-function: ease-in-out;
+  animation-name: star-scroll;
+  animation-timing-function: linear;
   animation-iteration-count: infinite;
+}
+
+.sky-stars-tile {
+  position: absolute;
+  top: 0;
+  height: 100%;
 }
 
 .sky-stars i {
@@ -446,11 +456,11 @@ button,
   image-rendering: pixelated;
 }
 
-/* Depth: far = tiny/dim/slowest, near = bigger/brighter/fastest. Full cycle 150–240 s. */
+/* Depth parallax. Speed (px/s) = 1600px tile / duration, same direction, endless loop:
+   far ≈ 4 px/s (tiny, dim), mid ≈ 6.7 px/s, near ≈ 10 px/s (bigger, brighter). */
 .sky-stars-far {
-  opacity: 0.55;
-  animation-name: star-drift-far;
-  animation-duration: 240s;
+  opacity: 0.6;
+  animation-duration: 400s;
 }
 
 .sky-stars-far i {
@@ -459,8 +469,7 @@ button,
 }
 
 .sky-stars-mid {
-  animation-name: star-drift-mid;
-  animation-duration: 180s;
+  animation-duration: 240s;
 }
 
 .sky-stars-mid i {
@@ -470,8 +479,7 @@ button,
 }
 
 .sky-stars-near {
-  animation-name: star-drift-near;
-  animation-duration: 150s;
+  animation-duration: 160s;
 }
 
 .sky-stars-near i {
@@ -480,20 +488,10 @@ button,
   box-shadow: 1px 0 0 #c8d4e8;
 }
 
-/* Barely noticeable drift (a few pixels) that returns to the start: no seam, no jump. */
-@keyframes star-drift-far {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(-5px, 2px, 0); }
-}
-
-@keyframes star-drift-mid {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(9px, -3px, 0); }
-}
-
-@keyframes star-drift-near {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(-14px, 5px, 0); }
+/* Moves left by exactly one tile; the next tile is identical, so the loop is seamless. */
+@keyframes star-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-1600px, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -650,9 +648,12 @@ button,
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Logo aspect ratio 462x157 → width follows the rendered logo height. */
+  /* Logo aspect ratio 462x184 (public/ui/logo-aeronautics-ikaria.png) → width follows the
+     rendered logo height. Update both numbers if the image is replaced. */
   --logo-h: clamp(72px, 12vh, 110px);
-  width: calc(var(--logo-h) * 462 / 157);
+  --logo-w-px: 462;
+  --logo-h-px: 184;
+  width: calc(var(--logo-h) * var(--logo-w-px) / var(--logo-h-px));
   max-width: 100%;
 }
 
