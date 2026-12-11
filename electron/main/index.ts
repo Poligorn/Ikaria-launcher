@@ -35,8 +35,8 @@ process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 let mainWindow: BrowserWindow | null = null
 
 /**
- * App icon path. Packaged: copied to resources/icon.png via extraResources.
- * Dev (`electron-vite dev` / `electron .`): build/icon.png in the project root.
+ * App icon path. Packaged: copied to resources/icon.png via extraResources (used for the
+ * window on Windows/Linux). Dev (`electron-vite dev` / `electron .`): build/icon.png.
  */
 function getAppIconPath(): string | undefined {
   const candidates = app.isPackaged
@@ -90,6 +90,8 @@ function createWindow(): void {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 
+  mainWindow.webContents.once('did-finish-load', applyDevDockIcon)
+
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -141,22 +143,34 @@ process.on('unhandledRejection', (reason) => {
   launcherLog.error('Unhandled rejection', { error: message })
 })
 
+/**
+ * macOS dock icon, dev runs only. A packaged .app already carries its icon
+ * (CFBundleIconFile = icon.icns); overriding it at runtime with a flat PNG replaces the
+ * bundle icon (breaks macOS 26 icon styling and user-set custom icons). In dev the bundle is
+ * the stock Electron.app, so the dock would otherwise show the Electron logo.
+ * Re-applied after the window appears because Electron/macOS can reset the tile then.
+ */
+function applyDevDockIcon(): void {
+  if (process.platform !== 'darwin' || app.isPackaged) return
+  const dockIcon = loadAppIcon()
+  if (!dockIcon) return
+  app.dock?.setIcon(dockIcon)
+}
+
 app.whenReady().then(async () => {
   initLauncherLog()
   onLauncherLog(broadcastLog)
-  // macOS dev mode always shows the default Electron dock icon unless set explicitly.
-  if (process.platform === 'darwin') {
-    const dockIcon = loadAppIcon()
-    if (dockIcon) app.dock?.setIcon(dockIcon)
-  }
+  applyDevDockIcon()
   initOrchestrator()
   registerIpc()
   await refreshManifest()
   createWindow()
+  applyDevDockIcon()
   void bootstrapPresence()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    applyDevDockIcon()
   })
 })
 

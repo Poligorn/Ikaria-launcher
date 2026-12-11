@@ -12,6 +12,7 @@
     "url": "https://github.com/Poligorn/ikaria-launcher.git"
   },
   "scripts": {
+    "predev": "node scripts/patch-dev-icon.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
@@ -24,7 +25,7 @@
     "dist:win": "pnpm build && electron-builder --win --config electron-builder.yml",
     "dist:linux": "pnpm build && electron-builder --linux --config electron-builder.yml",
     "fetch-news": "node scripts/fetch-news.mjs",
-    "postinstall": "node scripts/patch-xmcl.mjs",
+    "postinstall": "node scripts/patch-xmcl.mjs && node scripts/patch-dev-icon.mjs",
     "screenshots": "pnpm build && node scripts/screenshot-ui.mjs"
   },
   "dependencies": {
