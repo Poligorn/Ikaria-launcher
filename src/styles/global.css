@@ -226,8 +226,26 @@ a {
   color: #fff;
 }
 
+/* Launcher version in the gap between the social buttons and the account card.
+   The sidebar's flex gap is 18px, so negative margins trim it to ~6px above and below. */
+.sidebar-version {
+  margin: -12px 0 -12px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+}
+
+.sidebar-version-short {
+  display: none;
+}
+
 .account-card {
-  margin-top: 8px;
+  margin-top: 0;
   border: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.22);
   padding: 10px;
@@ -1434,6 +1452,20 @@ button,
     padding: 24px 8px 10px;
     gap: 12px;
     overflow: hidden;
+  }
+
+  /* Narrow sidebar: show just "v0.1.0" (full text stays in the title tooltip). */
+  .sidebar-version {
+    margin: -6px 0 -6px;
+    font-size: 10px;
+  }
+
+  .sidebar-version-full {
+    display: none;
+  }
+
+  .sidebar-version-short {
+    display: inline;
   }
 
   .nav-btn {

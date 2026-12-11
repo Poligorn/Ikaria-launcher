@@ -318,6 +318,13 @@ export default function App() {
           </button>
         </div>
 
+        <div className="sidebar-version" title={`Ikaria Launcher v${state.launcherVersion}`}>
+          <span className="sidebar-version-full">Ikaria Launcher v{state.launcherVersion}</span>
+          <span className="sidebar-version-short" aria-hidden>
+            v{state.launcherVersion}
+          </span>
+        </div>
+
         <div className="account-card">
           <div
             className="account-row"
