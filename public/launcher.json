@@ -24,12 +24,12 @@
     "applicationId": "1557727891460988948",
     "buttons": [
       {
-        "label": "Скачать лаунчер",
-        "url": "https://mc-asi.online"
+        "label": "Присоединиться",
+        "url": "https://discord.gg/V3EeEhxYqg"
       },
       {
-        "label": "Discord сервера",
-        "url": "https://discord.gg/V3EeEhxYqg"
+        "label": "Скачать лаунчер",
+        "url": "https://mc-asi.online"
       }
     ]
   },

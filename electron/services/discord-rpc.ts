@@ -1,5 +1,6 @@
 import RPC from 'discord-rpc'
 import { presenceServerState } from '../../shared/server-status'
+import { buildActivityPayload } from '../../shared/discord-presence'
 import type { LauncherManifest, ServerStatus } from '../../shared/types'
 
 let client: RPC.Client | null = null
@@ -57,22 +58,11 @@ export async function setLauncherPresence(
   const c = await ensureClient()
   if (!c) return
 
-  const buttons = (manifest.discord?.buttons ?? [])
-    .filter((b) => b.label && b.url)
-    .slice(0, 2)
-    .map((b) => ({ label: b.label, url: b.url }))
-
   const players = presenceServerState(status)
 
   try {
-    await c.setActivity({
-      details: state === 'game' ? 'Играет на сервере' : 'В лаунчере',
-      state: players ?? 'MC-Ikaria',
-      startTimestamp: Date.now(),
-      largeImageKey: 'ikaria',
-      largeImageText: 'MC-Ikaria',
-      buttons: buttons.length ? buttons : undefined,
-    })
+    // discord-rpc 4.0.1 forwards `buttons` into the SET_ACTIVITY payload (src/client.js).
+    await c.setActivity(buildActivityPayload(manifest, players, state))
   } catch {
     /* no-op */
   }
