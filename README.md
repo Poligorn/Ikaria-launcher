@@ -41,7 +41,7 @@ pnpm test
 # Production-сборка рендерера/main
 pnpm build
 
-# Пакет .dmg + .zip (unsigned)
+# Пакет .dmg + портативный .zip (unsigned)
 pnpm dist:mac
 ```
 
@@ -56,14 +56,15 @@ pnpm dist:mac
 
 Автообновление через `electron-updater` на неподписанном macOS не работает — лаунчер показывает баннер со ссылкой на свежий `.dmg` из `launcher.json`.
 
-## Windows / Linux
+## Windows (portable)
 
 ```bash
-pnpm dist:win    # NSIS + portable zip
-pnpm dist:linux  # AppImage + deb + rpm
+pnpm dist:win    # dist/IkariaLauncher-<версия>-win-portable.exe — один .exe без установщика
 ```
 
-CI: `.github/workflows/build.yml` собирает все три ОС по тегу `v*`.
+Портативный режим: настройки, логи и папка игры по умолчанию лежат в `IkariaLauncher-data\` рядом с `.exe` (переносится вместе с ним). Linux-сборки не выпускаются.
+
+CI: `.github/workflows/build.yml` собирает macOS и Windows по тегу `v*`.
 
 ## Ключевой UX
 
@@ -100,7 +101,7 @@ CI: `.github/workflows/build.yml` собирает все три ОС по те�
 | `pnpm typecheck` | `tsc` main + renderer |
 | `pnpm lint` | ESLint |
 | `pnpm fetch-news` | Локальная генерация `news.json` |
-| `pnpm dist:mac` / `:win` / `:linux` | electron-builder |
+| `pnpm dist:mac` / `pnpm dist:win` | electron-builder (macOS dmg+zip, Windows portable .exe) |
 
 ## Статус M0 / MVP foundation
 

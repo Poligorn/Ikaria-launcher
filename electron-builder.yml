@@ -9,6 +9,11 @@ files:
   - public/launcher.json
   - public/news.json
   - package.json
+  # discord-rpc's optional native register-scheme is never loaded in Electron (it uses
+  # app.setAsDefaultProtocolClient), so it is left out: no native modules → no node-gyp
+  # rebuild, and the Windows portable .exe can be cross-built on macOS.
+  - '!**/node_modules/register-scheme/**'
+npmRebuild: false
 extraResources:
   # Window/dock icon for the running app (see electron/main/index.ts).
   - from: build/icon.png
@@ -26,6 +31,7 @@ publish:
     repo: ikaria-launcher
     releaseType: release
 
+# macOS: portable .zip (unzip and run the .app) + .dmg (drag the .app to Applications).
 mac:
   category: public.app-category.games
   icon: build/icon.icns
@@ -45,43 +51,16 @@ mac:
 dmg:
   artifactName: IkariaLauncher-${version}-mac-${arch}.${ext}
 
+# Windows: portable only — one self-contained .exe, no installer. Settings, logs and the
+# default game folder live in IkariaLauncher-data/ next to the .exe (electron/main/portable.ts).
 win:
   icon: build/icon.ico
   target:
-    - target: nsis
-      arch: [x64]
     - target: portable
-      arch: [x64]
-    - target: zip
       arch: [x64]
   artifactName: IkariaLauncher-${version}-win-${arch}.${ext}
 
-nsis:
-  oneClick: false
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
-  createStartMenuShortcut: true
-  shortcutName: Ikaria Launcher
-  artifactName: IkariaLauncher-${version}-setup.${ext}
-
 portable:
-  artifactName: IkariaLauncher-${version}-portable.${ext}
-
-linux:
-  category: Game
-  icon: build/icon.png
-  maintainer: Aeronautics Ikaria <support@mc-asi.online>
-  syncDesktopName: true
-  target:
-    - target: AppImage
-      arch: [x64]
-    - target: deb
-      arch: [x64]
-    - target: rpm
-      arch: [x64]
-  artifactName: IkariaLauncher-${version}-linux-${arch}.${ext}
-  synopsis: Launcher for Aeronautics Ikaria
-  description: Branded launcher for the Russian NeoForge Create & Aeronautics server mc-asi.online
-
-appImage:
-  artifactName: IkariaLauncher-${version}-linux.${ext}
+  artifactName: IkariaLauncher-${version}-win-portable.${ext}
+  # Unpack to a stable folder in %LOCALAPPDATA%: faster restarts than a new temp dir each time.
+  unpackDirName: ikaria-launcher

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, ipcMain, nativeImage, shell } from 'electron'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { getSkinDataUrl } from '../services/skin-cache'
 import {
@@ -38,8 +38,16 @@ import {
   onLauncherLog,
 } from '../services/launcher-log'
 import type { LauncherSettings } from '../../shared/types'
+import { portableUserDataDir } from './portable'
 
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
+
+// Windows portable .exe: keep settings/logs/game next to the .exe (must run before app ready).
+const portableData = portableUserDataDir(process.env, process.platform)
+if (portableData) {
+  mkdirSync(portableData, { recursive: true })
+  app.setPath('userData', portableData)
+}
 
 let mainWindow: BrowserWindow | null = null
 
