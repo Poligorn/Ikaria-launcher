@@ -37,9 +37,9 @@ window.ikaria = {
     return {
       settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'dev', allowCustomMods: false, lowEndMode: false, discordRpc: true, language: 'ru' },
       profile: { id: '1', name: 'Poligorn', provider: 'offline' },
-      manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'dev' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.1.0', downloads: {}, links: { telegram: 'https://t.me/aeronautics_ikaria', discord: 'https://discord.gg/V3EeEhxYqg' } },
+      manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'dev' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.2.0', downloads: {}, links: { telegram: 'https://t.me/aeronautics_ikaria', discord: 'https://discord.gg/V3EeEhxYqg' } },
       installed: location.search.includes('fresh') ? null : { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 },
-      launcherVersion: '0.1.0', busy: false,
+      launcherVersion: '0.2.0', busy: false,
       gamePath: '/Users/egor/Library/Application Support/ikaria-launcher/game/instances/ikaria',
       gameRoot: '/Users/egor/Library/Application Support/ikaria-launcher/game'
     }
@@ -119,6 +119,13 @@ await page.evaluate(() => {
 })
 await sleep(500)
 await shot('install-error.png')
+
+// Layered sky at different times of day (dev flag ?hour=). Home view, no progress.
+for (const h of ['12', '17.5', '19.5', '22', '5.5']) {
+  await page.goto(`http://127.0.0.1:4177/?hour=${h}`, { waitUntil: 'networkidle0' })
+  await sleep(900)
+  await shot(`sky-${h.replace('.', '_')}.png`)
+}
 
 await browser.close()
 server.close()

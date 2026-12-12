@@ -1,27 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { SKY_PHASES, getSkyPhase, type SkyPhase } from '@shared/sky-phase'
-
-function PixelClouds({ phase }: { phase: SkyPhase }) {
-  return (
-    <svg
-      className={`sky-clouds-svg sky-clouds-${phase}`}
-      viewBox="0 0 320 72"
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <g className="sky-clouds-fill-main">
-        <path d="M0 52h18v4H0zm6 4h28v6H6zm12 6h36v6H18zm8 6h48v4H26z" />
-        <path d="M70 44h22v4H70zm8 4h34v6H78zm14 6h42v6H92zm10 6h52v4H102z" />
-        <path d="M160 48h26v4h-26zm10 4h40v6h-40zm16 6h48v6h-48zm12 6h56v4h-56z" />
-        <path d="M240 42h24v4h-24zm8 4h36v6h-36zm14 6h44v6h-44zm12 6h50v4h-50z" />
-        <path d="M40 58h60v8H40zm120 4h80v6h-80zm90-2h70v8h-70z" />
-      </g>
-      <g className="sky-clouds-fill-soft" opacity="0.92">
-        <path d="M20 60h50v8H20zm100 2h70v8h-70zm180 0h60v10h-60z" />
-      </g>
-    </svg>
-  )
-}
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { SKY_PHASES, getSkyPhaseForHour } from '@shared/sky-phase'
+import { fractionalHour, parseHourOverride, skyAt } from '@shared/sky-layers'
+import { SkyLayer } from './SkyLayers'
+import { SkyTraffic } from './SkyTraffic'
 
 /**
  * Stars in three depth layers that scroll sideways in an endless, seamless loop.
@@ -81,16 +62,26 @@ function PixelStars({ visible }: { visible: boolean }) {
   )
 }
 
+/** Dev preview: `index.html?hour=19.5` shows that time of day without touching the system clock. */
+function readHourOverride(): number | null {
+  if (typeof window === 'undefined') return null
+  return parseHourOverride(window.location.search, window.location.hash)
+}
+
 export function SkyStage({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const [phase, setPhase] = useState<SkyPhase>(() => getSkyPhase())
+  const override = useMemo(readHourOverride, [])
+  const [hour, setHour] = useState<number>(() => override ?? fractionalHour())
 
   useEffect(() => {
-    const tick = () => setPhase(getSkyPhase())
+    if (override != null) return
+    const tick = () => setHour(fractionalHour())
     tick()
     const id = window.setInterval(tick, 60_000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [override])
 
+  const phase = getSkyPhaseForHour(hour)
+  const sky = useMemo(() => skyAt(hour), [hour])
   const showStars = phase === 'night' || phase === 'dusk'
 
   return (
@@ -104,8 +95,11 @@ export function SkyStage({ children, className = '' }: { children: ReactNode; cl
         ))}
         <PixelStars visible={showStars} />
         <div className="sky-clouds-top" />
-        <div className="sky-clouds-bottom">
-          <PixelClouds phase={phase} />
+        <div className="sky-img-layers">
+          <SkyLayer id="far" sky={sky} />
+          <SkyTraffic sky={sky} />
+          <SkyLayer id="islands" sky={sky} />
+          <SkyLayer id="near" sky={sky} />
         </div>
       </div>
       <div className="stage-content">{children}</div>

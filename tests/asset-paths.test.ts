@@ -44,6 +44,32 @@ describe('asset paths in sources', () => {
       expect(readFileSync(f, 'utf8')).toContain('src="./ui/logo-aeronautics-ikaria.png"')
     }
   })
+  it('the sky layers and sprites use relative ./bg/ URLs only', () => {
+    const files = ['src/components/SkyLayers.tsx', 'src/components/SkyTraffic.tsx']
+    const refs = files.flatMap((f) =>
+      [...readFileSync(f, 'utf8').matchAll(/['"`](\.?\/?bg\/[^'"`]+\.png)['"`]/g)].map((m) => m[1]),
+    )
+    expect(refs.sort()).toEqual([
+      './bg/layer-far.png',
+      './bg/layer-islands.png',
+      './bg/layer-near.png',
+      './bg/sprites/airship.png',
+      './bg/sprites/plane.png',
+    ])
+    for (const r of refs) expect(r.startsWith('./')).toBe(true)
+  })
+  it('the sky art exists in public/ with the documented sizes', () => {
+    const size = (f: string) => {
+      const b = readFileSync(join('public', f))
+      expect(b.subarray(1, 4).toString()).toBe('PNG')
+      return [b.readUInt32BE(16), b.readUInt32BE(20)]
+    }
+    expect(size('bg/layer-far.png')).toEqual([3200, 900])
+    expect(size('bg/layer-near.png')).toEqual([3200, 900])
+    expect(size('bg/layer-islands.png')).toEqual([1600, 900])
+    expect(size('bg/sprites/airship.png')).toEqual([88, 40])
+    expect(size('bg/sprites/plane.png')).toEqual([48, 20])
+  })
   it('the renderer is built with a relative base', () => {
     expect(readFileSync('electron.vite.config.ts', 'utf8')).toMatch(/base:\s*['"]\.\//)
   })
@@ -88,6 +114,18 @@ describe.skipIf(!existsSync(join(out, 'index.html')))('asset paths in the produc
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it('ships the sky layers and sprites that the bundle references', () => {
+    for (const f of [
+      'layer-far.png',
+      'layer-islands.png',
+      'layer-near.png',
+      'sprites/airship.png',
+      'sprites/plane.png',
+    ]) {
+      expect(existsSync(join(out, 'bg', f)), f).toBe(true)
+    }
   })
 
   it('ships the logo file that the bundle references', () => {

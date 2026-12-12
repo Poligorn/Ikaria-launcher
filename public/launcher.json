@@ -13,12 +13,12 @@
   },
   "newsUrl": "https://raw.githubusercontent.com/Poligorn/ikaria-launcher/main/public/news.json",
   "minLauncherVersion": "0.1.0",
-  "latestLauncherVersion": "0.1.0",
+  "latestLauncherVersion": "0.2.0",
   "downloads": {
-    "macArm64": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-mac-arm64.dmg",
-    "macX64": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-mac-x64.dmg",
-    "windows": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-setup.exe",
-    "linuxAppImage": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.1.0-linux.AppImage"
+    "macArm64": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.2.0-mac-arm64.dmg",
+    "macX64": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.2.0-mac-x64.dmg",
+    "windows": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.2.0-win-portable.exe",
+    "linuxAppImage": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.2.0-linux.AppImage"
   },
   "discord": {
     "applicationId": "1557727891460988948",

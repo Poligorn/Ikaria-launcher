@@ -44,9 +44,9 @@ try {
         getState: async () => ({
           settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'stable', allowCustomMods: false, lowEndMode: false, discordRpc: true, language: 'ru' },
           profile: { id: '1', name: 'Poligorn', provider: 'offline' },
-          manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'stable' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.1.0', downloads: {}, links: {} },
+          manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'stable' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.2.0', downloads: {}, links: {} },
           installed: installed ? { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 } : null,
-          launcherVersion: '0.1.0', busy: false, gameRunning: false, gamePath: '/tmp/game', gameRoot: '/tmp/game',
+          launcherVersion: '0.2.0', busy: false, gameRunning: false, gamePath: '/tmp/game', gameRoot: '/tmp/game',
         }),
         pingServer: async () => ({ online: true, players: { online: 1, max: 2 }, latencyMs: 10, checkedAt: new Date().toISOString() }),
         fetchNews: async () => ({ updatedAt: new Date().toISOString(), items: [] }),
@@ -70,8 +70,10 @@ try {
     const urls = new Set()
     for (const el of document.querySelectorAll('*')) {
       for (const pseudo of [null, '::before', '::after']) {
-        const bg = getComputedStyle(el, pseudo).backgroundImage
-        for (const m of bg.matchAll(/url\(["']?([^"')]+)["']?\)/g)) urls.add(m[1])
+        const cs = getComputedStyle(el, pseudo)
+        for (const bg of [cs.backgroundImage, cs.maskImage, cs.webkitMaskImage]) {
+          for (const m of (bg || '').matchAll(/url\(["']?([^"')]+)["']?\)/g)) urls.add(m[1])
+        }
       }
     }
     const out = []
