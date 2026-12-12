@@ -25,6 +25,9 @@ export default defineConfig({
   },
   renderer: {
     root: '.',
+    // Relative asset URLs: the packaged app loads out/renderer/index.html via file://,
+    // where a leading "/" would point at the filesystem root (file:///ui/...).
+    base: './',
     build: {
       rollupOptions: {
         input: {

@@ -25,7 +25,7 @@ export function InstallPage({ progress, installing, onBack, onCancel }: Props) {
       </button>
       <img
         className="install-logo pixel"
-        src="/ui/logo-aeronautics-ikaria.png"
+        src="./ui/logo-aeronautics-ikaria.png"
         alt="Aeronautics Ikaria"
       />
       <div className="install-panel">

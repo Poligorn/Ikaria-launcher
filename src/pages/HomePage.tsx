@@ -59,7 +59,7 @@ export function HomePage({
         <p className="server-kicker">Сервер Ikaria · mc-asi.online</p>
         <img
           className="logo-img pixel"
-          src="/ui/logo-aeronautics-ikaria.png"
+          src="./ui/logo-aeronautics-ikaria.png"
           alt="Aeronautics Ikaria"
         />
         <p className="tagline">Покорите небо и восстановите цивилизацию</p>
