@@ -51,9 +51,8 @@ describe('asset paths in sources', () => {
 
 const out = 'out/renderer'
 describe.skipIf(!existsSync(join(out, 'index.html')))('asset paths in the production build (out/renderer)', () => {
-  const files = [join(out, 'index.html'), ...walk(join(out, 'assets'), ['.js', '.css'])]
-
   it('has no root-relative asset URLs', () => {
+    const files = [join(out, 'index.html'), ...walk(join(out, 'assets'), ['.js', '.css'])]
     const bad = files.flatMap((f) => rootRelativeHits(f).map((h) => `${f}: ${h}`))
     expect(bad).toEqual([])
   })
