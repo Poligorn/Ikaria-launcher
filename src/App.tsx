@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type {
+  AutoUpdateState,
   LauncherManifest,
   LauncherSettings,
   NewsFeed,
@@ -20,6 +21,7 @@ import {
   TelegramIcon,
 } from './icons'
 import { AccountModal } from './components/AccountModal'
+import { AutoUpdateBanner } from './components/AutoUpdateBanner'
 import { InstallPathModal } from './components/InstallPathModal'
 import { playButtonState } from '@shared/play-button'
 import { isInstallPhase } from '@shared/install-ui'
@@ -56,7 +58,7 @@ const fallbackManifest: LauncherManifest = {
   pack: { stable: '', dev: '', defaultChannel: 'dev' },
   newsUrl: '',
   minLauncherVersion: '0.1.0',
-  latestLauncherVersion: '0.2.0',
+  latestLauncherVersion: '0.2.1',
   downloads: {},
   links: {
     telegram: 'https://t.me/aeronautics_ikaria',
@@ -88,6 +90,7 @@ export default function App() {
     percent: 0,
   })
   const [update, setUpdate] = useState<UpdateBanner>({ available: false })
+  const [autoUpdate, setAutoUpdate] = useState<AutoUpdateState>({ status: 'disabled', mode: 'disabled' })
   const [packUpdate, setPackUpdate] = useState<PackUpdateInfo | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -108,6 +111,8 @@ export default function App() {
       setPackUpdate(await api.checkPackUpdate())
     })()
 
+    void api.getAutoUpdateState().then(setAutoUpdate)
+    const offAutoUpdate = api.onAutoUpdateState(setAutoUpdate)
     const offGameState = api.onGameState((running) => {
       setState((prev) => ({ ...prev, gameRunning: running }))
     })
@@ -141,6 +146,7 @@ export default function App() {
       window.clearInterval(packTimer)
       off()
       offGameState()
+      offAutoUpdate()
       window.clearInterval(pingTimer)
       window.clearInterval(newsTimer)
       document.removeEventListener('visibilitychange', refreshNews)
@@ -338,7 +344,16 @@ export default function App() {
       </aside>
 
       <SkyStage>
-        {update.available && (
+        {autoUpdate.mode !== 'disabled' && (
+          <AutoUpdateBanner
+            state={autoUpdate}
+            onDownload={() => void window.ikaria.downloadAutoUpdate()}
+            onInstall={() => void window.ikaria.installAutoUpdate()}
+            onOpenUrl={(url) => void window.ikaria.openExternal(url)}
+          />
+        )}
+        {/* macOS (и сборки без автообновления): ручной баннер со ссылкой на GitHub Releases. */}
+        {autoUpdate.mode === 'disabled' && update.available && (
           <div className="update-banner">
             <span>{update.message}</span>
             {update.downloadUrl && (

@@ -66,6 +66,7 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
+            dist/*.blockmap
             dist/latest*.yml
           if-no-files-found: warn
       - name: Publish GitHub Release
@@ -76,6 +77,7 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
+            dist/*.blockmap
             dist/latest*.yml
           generate_release_notes: true
         env:

@@ -37,9 +37,9 @@ window.ikaria = {
     return {
       settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'dev', allowCustomMods: false, lowEndMode: false, discordRpc: true, language: 'ru' },
       profile: { id: '1', name: 'Poligorn', provider: 'offline' },
-      manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'dev' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.2.0', downloads: {}, links: { telegram: 'https://t.me/aeronautics_ikaria', discord: 'https://discord.gg/V3EeEhxYqg' } },
+      manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'dev' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.2.1', downloads: {}, links: { telegram: 'https://t.me/aeronautics_ikaria', discord: 'https://discord.gg/V3EeEhxYqg' } },
       installed: location.search.includes('fresh') ? null : { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 },
-      launcherVersion: '0.2.0', busy: false,
+      launcherVersion: '0.2.1', busy: false,
       gamePath: '/Users/egor/Library/Application Support/ikaria-launcher/game/instances/ikaria',
       gameRoot: '/Users/egor/Library/Application Support/ikaria-launcher/game'
     }
@@ -54,6 +54,7 @@ window.ikaria = {
     { id:'tg-99', title:'Та самая долгожданная версия — 0.6.2', summary:'Оптимизация и комфорт: отказались от части модов в пользу стабильности.', url:'https://t.me/aeronautics_ikaria/76', source:'telegram', publishedAt:'2026-10-11T15:30:52.000Z', badge:'TELEGRAM' }
   ] } },
   async checkUpdate(){ return { available:false } },
+  async getAutoUpdateState(){ return { status:'disabled', mode:'disabled' } }, onAutoUpdateState(){ return () => {} },
   async play(){}, async cancelPlay(){ return true }, async repairPack(){}, async chooseGameFolder(){ return null },
   async copyDiagnostics(){ return 'ok' }, async openExternal(){}, async refreshManifest(){},
   async getSkin(){ return null }, async getRecentLogs(){ return [] }, onLauncherLog(){ return () => {} },

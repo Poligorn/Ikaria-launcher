@@ -19,9 +19,11 @@ describe('portable userData', () => {
 describe('electron-builder config', () => {
   const yml = readFileSync('electron-builder.yml', 'utf8')
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }
-  it('builds only macOS and Windows portable (no Linux, no NSIS installer)', () => {
+  it('builds macOS and Windows (portable + NSIS for auto-update); no Linux packages', () => {
     expect(yml).not.toMatch(/^linux:/m)
-    expect(yml).not.toMatch(/AppImage|target: (deb|rpm|nsis)/)
+    expect(yml).not.toMatch(/AppImage|target: (deb|rpm)/)
+    // NSIS exists only to produce the installer + latest.yml that electron-updater reads.
+    expect(yml).toMatch(/win:[\s\S]*- target: nsis/)
     expect(yml).toMatch(/win:[\s\S]*- target: portable/)
     expect(yml).toMatch(/mac:[\s\S]*- target: zip/)
     expect(Object.keys(pkg.scripts)).not.toContain('dist:linux')

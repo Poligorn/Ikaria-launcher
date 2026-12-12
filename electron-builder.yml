@@ -51,14 +51,28 @@ mac:
 dmg:
   artifactName: IkariaLauncher-${version}-mac-${arch}.${ext}
 
-# Windows: portable only — one self-contained .exe, no installer. Settings, logs and the
-# default game folder live in IkariaLauncher-data/ next to the .exe (electron/main/portable.ts).
+# Windows: two targets.
+#  - portable: one self-contained .exe, no installer (the existing win-portable.exe). Settings,
+#    logs and the default game folder live in IkariaLauncher-data/ next to the .exe
+#    (electron/main/portable.ts). It cannot update itself: the launcher only notifies.
+#  - nsis: per-user installer (win-setup.exe). electron-builder generates latest.yml (+ .blockmap)
+#    only for NSIS, and electron-updater uses it for in-launcher auto-update
+#    (electron/services/auto-updater.ts). Builds are unsigned, so no publisherName is set.
 win:
   icon: build/icon.ico
   target:
     - target: portable
       arch: [x64]
+    - target: nsis
+      arch: [x64]
   artifactName: IkariaLauncher-${version}-win-${arch}.${ext}
+
+nsis:
+  oneClick: true
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  deleteAppDataOnUninstall: false
+  artifactName: IkariaLauncher-${version}-win-setup.${ext}
 
 portable:
   artifactName: IkariaLauncher-${version}-win-portable.${ext}

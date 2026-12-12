@@ -37,7 +37,8 @@ import {
   launcherLog,
   onLauncherLog,
 } from '../services/launcher-log'
-import type { LauncherSettings } from '../../shared/types'
+import { createAutoUpdateService, type UpdaterLike } from '../services/auto-updater'
+import type { AutoUpdateState, LauncherSettings } from '../../shared/types'
 import { portableUserDataDir } from './portable'
 
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
@@ -89,6 +90,29 @@ function broadcastGameEvent(event: GameEvent): void {
   }
 }
 
+function broadcastAutoUpdate(state: AutoUpdateState): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send('autoUpdate:state', state)
+  }
+}
+
+/**
+ * Автообновление (electron-updater): Windows и Linux AppImage. На macOS сервис ничего не
+ * загружает — остаётся ручной баннер (update:check). Скачивание/установка только по кнопке.
+ */
+const autoUpdate = createAutoUpdateService({
+  platform: process.platform,
+  isPackaged: app.isPackaged,
+  env: process.env,
+  loadUpdater: async () => (await import('electron-updater')).autoUpdater as unknown as UpdaterLike,
+  emit: broadcastAutoUpdate,
+  log: {
+    info: (msg, meta) => launcherLog.info(msg, meta),
+    warn: (msg, meta) => launcherLog.warn(msg, meta),
+    error: (msg, meta) => launcherLog.error(msg, meta),
+  },
+})
+
 function createWindow(): void {
   const icon = loadAppIcon()
   mainWindow = new BrowserWindow({
@@ -137,6 +161,9 @@ function registerIpc(): void {
   ipcMain.handle('server:ping', () => refreshServerStatus())
   ipcMain.handle('news:fetch', () => fetchNews())
   ipcMain.handle('update:check', () => checkUpdateBanner())
+  ipcMain.handle('autoUpdate:getState', () => autoUpdate.getState())
+  ipcMain.handle('autoUpdate:download', () => autoUpdate.download())
+  ipcMain.handle('autoUpdate:install', () => autoUpdate.install())
   ipcMain.handle('play:start', async () => {
     await play(mainWindow)
     return getState()
@@ -198,6 +225,7 @@ app.whenReady().then(async () => {
   createWindow()
   applyDevDockIcon()
   void bootstrapPresence()
+  void autoUpdate.init()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

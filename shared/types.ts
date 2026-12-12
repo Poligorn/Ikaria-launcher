@@ -187,6 +187,36 @@ export interface UpdateBanner {
   message?: string
 }
 
+/** Режим автообновления лаунчера (см. electron/services/auto-updater.ts). */
+export type AutoUpdateMode = 'auto' | 'manual' | 'disabled'
+
+export type AutoUpdateStatus =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+
+export interface AutoUpdateState {
+  status: AutoUpdateStatus
+  /**
+   * auto — скачать и установить из лаунчера (Windows-установщик, Linux AppImage);
+   * manual — только уведомление + ручная загрузка (Windows portable);
+   * disabled — не используется (macOS, dev): работает старый баннер UpdateBanner.
+   */
+  mode: AutoUpdateMode
+  /** Версия найденного обновления. */
+  version?: string
+  /** 0–100 во время загрузки. */
+  percent?: number
+  /** Понятное сообщение об ошибке (по-русски). */
+  message?: string
+  /** Ссылка на ручную загрузку (страница релиза на GitHub). */
+  fallbackUrl?: string
+}
+
 export const DEFAULT_SETTINGS: LauncherSettings = {
   nickname: '',
   authProvider: 'offline',
@@ -202,4 +232,4 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
 export const NICKNAME_RE = /^[A-Za-z0-9_]{3,16}$/
 export const MIN_MEMORY_GB = 6
 export const DEFAULT_MEMORY_GB = 8
-export const LAUNCHER_VERSION = '0.2.0'
+export const LAUNCHER_VERSION = '0.2.1'

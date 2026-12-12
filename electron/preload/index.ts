@@ -3,6 +3,7 @@ import type { GameLogEvent, GameLogSnapshot } from '../../shared/game-log'
 import type { LauncherLogEntry } from '../../shared/launcher-log'
 import type { PackUpdateInfo } from '../../shared/packwiz'
 import type {
+  AutoUpdateState,
   LauncherSettings,
   NewsFeed,
   PlayerProfile,
@@ -22,6 +23,13 @@ export interface IkariaApi {
   pingServer: () => Promise<ServerStatus>
   fetchNews: () => Promise<NewsFeed>
   checkUpdate: () => Promise<UpdateBanner>
+  /** Автообновление (Windows/Linux): текущее состояние. На macOS status = 'disabled'. */
+  getAutoUpdateState: () => Promise<AutoUpdateState>
+  /** Скачать найденное обновление (по кнопке пользователя). */
+  downloadAutoUpdate: () => Promise<void>
+  /** Закрыть лаунчер и установить скачанное обновление (по кнопке пользователя). */
+  installAutoUpdate: () => Promise<void>
+  onAutoUpdateState: (cb: (state: AutoUpdateState) => void) => () => void
   checkPackUpdate: () => Promise<PackUpdateInfo | null>
   play: () => Promise<unknown>
   cancelPlay: () => Promise<boolean>
@@ -55,6 +63,14 @@ const api: IkariaApi = {
   pingServer: () => ipcRenderer.invoke('server:ping'),
   fetchNews: () => ipcRenderer.invoke('news:fetch'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
+  getAutoUpdateState: () => ipcRenderer.invoke('autoUpdate:getState'),
+  downloadAutoUpdate: () => ipcRenderer.invoke('autoUpdate:download'),
+  installAutoUpdate: () => ipcRenderer.invoke('autoUpdate:install'),
+  onAutoUpdateState: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: AutoUpdateState) => cb(payload)
+    ipcRenderer.on('autoUpdate:state', listener)
+    return () => ipcRenderer.removeListener('autoUpdate:state', listener)
+  },
   checkPackUpdate: () => ipcRenderer.invoke('pack:checkUpdate'),
   play: () => ipcRenderer.invoke('play:start'),
   cancelPlay: () => ipcRenderer.invoke('play:cancel'),

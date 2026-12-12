@@ -631,6 +631,17 @@ button,
   font-size: 13px;
 }
 
+.update-banner-error {
+  border-color: rgba(220, 90, 70, 0.6);
+  background: rgba(150, 40, 30, 0.28);
+}
+
+.update-progress {
+  flex: 0 0 160px;
+  height: 8px;
+  accent-color: var(--tan);
+}
+
 /* ===== Home ===== */
 .home-view {
   flex: 1;
@@ -1469,7 +1480,7 @@ button,
     overflow: hidden;
   }
 
-  /* Narrow sidebar: show just "v0.2.0" (full text stays in the title tooltip). */
+  /* Narrow sidebar: show just "v0.2.1" (full text stays in the title tooltip). */
   .sidebar-version {
     margin: -6px 0 -6px;
     font-size: 10px;
