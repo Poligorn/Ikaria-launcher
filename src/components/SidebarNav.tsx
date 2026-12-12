@@ -1,6 +1,6 @@
 import { FolderIcon, HomeIcon, SettingsIcon } from '../icons'
 
-export type SidebarTab = 'home' | 'settings' | 'install'
+export type SidebarTab = 'home' | 'settings'
 
 interface Props {
   tab: SidebarTab

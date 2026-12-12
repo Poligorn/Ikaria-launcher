@@ -26,7 +26,7 @@ import { loadSettings, saveSettings } from './settings-store'
 import { setDiscordRpcConfig, setLauncherPresence } from './discord-rpc'
 import { buildDiagnosticsReport, formatDiagnostics } from './diagnostics'
 import { comparePackVersions, parsePackToml, type PackUpdateInfo } from '../../shared/packwiz'
-import { packProgressPhase } from '../../shared/install-ui'
+import { packProgressPhase, stageDetail } from '../../shared/install-ui'
 import { getGameRoot, getInstanceDir, getLogsDir, getUserDataRoot } from './paths'
 import { loadNewsFeed } from './news-feed'
 import { launcherLog } from './launcher-log'
@@ -313,7 +313,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
           win,
           neo ? 3 : 2,
           p.label,
-          p.detail,
+          stageDetail(4, STAGE_LABELS.length, STAGE_LABELS[3], p),
           Math.min(1, p.current / Math.max(p.total, 1)),
         )
       },
@@ -345,9 +345,7 @@ export async function play(win: BrowserWindow | null): Promise<void> {
           current: 4,
           total: 5,
           percent,
-          detail: p.detail
-            ? `${p.current}/${p.total} · ${p.detail}`
-            : `${p.current}/${p.total}`,
+          detail: stageDetail(4, STAGE_LABELS.length, STAGE_LABELS[3], p),
         })
       },
     })
@@ -482,7 +480,7 @@ export async function repairPack(win: BrowserWindow | null): Promise<void> {
           win,
           4,
           p.label,
-          p.detail,
+          stageDetail(4, STAGE_LABELS.length, STAGE_LABELS[3], p),
           Math.min(1, p.current / Math.max(p.total, 1)),
         ),
     })

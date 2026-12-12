@@ -111,14 +111,6 @@ a {
   min-height: 640px;
 }
 
-.app-shell.install-shell {
-  grid-template-columns: 1fr;
-}
-
-.install-stage .stage-content {
-  padding: 18px 28px 20px;
-}
-
 /* ===== Sidebar ===== */
 .sidebar {
   display: flex;
@@ -323,8 +315,6 @@ button,
 .social-btn,
 .ghost-btn,
 .bevel-btn,
-.text-btn,
-.back-link,
 .account-meta strong,
 .server-kicker,
 .tagline,
@@ -334,8 +324,6 @@ button,
 .status-left,
 .ping,
 .players strong,
-.install-panel h2,
-.install-meta,
 .settings-panel h2,
 .field-label-row,
 .modal h3 {
@@ -752,8 +740,7 @@ button,
 
 .news-card,
 .play-card,
-.settings-panel,
-.install-panel {
+.settings-panel {
   background: var(--panel);
   border: 2px solid var(--border);
   box-shadow: 0 10px 0 rgba(0, 0, 0, 0.12);
@@ -1120,95 +1107,107 @@ button,
   font-size: 13px;
 }
 
-/* ===== Install ===== */
-.install-view {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+/* ===== Inline install progress (play card) ===== */
+.play-btn-wrap {
   position: relative;
 }
 
-.back-link {
+.bevel-btn.is-busy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #8a4630;
+  color: rgba(255, 255, 255, 0.82);
+  opacity: 1;
+  cursor: default;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  animation: ikaria-spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes ikaria-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.play-cancel {
   position: absolute;
-  top: 8px;
-  left: 4px;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
   border: 0;
   background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+}
+
+.play-cancel:hover {
   color: #fff;
-  font-size: 15px;
-  padding: 6px 4px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.2);
 }
 
-.install-logo {
-  height: clamp(70px, 11vh, 100px);
-  width: auto;
-  margin-bottom: 18px;
-  image-rendering: pixelated;
+.inline-progress {
+  margin-top: 8px;
 }
 
-.install-panel {
-  width: min(560px, 92%);
-  padding: 28px 28px 22px;
-  text-align: center;
-}
-
-.install-panel h2 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 800;
-}
-
-.install-panel .lead {
-  margin: 8px 0 22px;
-  color: var(--text-dim);
-  font-size: 14px;
-}
-
-.seg-track {
-  height: 22px;
-  border: 2px solid #0f141b;
+.inline-progress-track {
+  height: 6px;
   background: #0c1118;
-  padding: 3px;
+  border: 1px solid #0f141b;
 }
 
-.seg-fill {
+.inline-progress-fill {
   height: 100%;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--terracotta) 0 9px,
-    #0c1118 9px 11px
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 200, 140, 0.3);
+  background: var(--terracotta);
+  box-shadow: inset 0 1px 0 var(--terracotta-bright);
   transition: width 180ms linear;
-  image-rendering: pixelated;
 }
 
-.install-meta {
+.inline-progress-meta {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--text);
-}
-
-.install-meta .pct {
-  font-weight: 800;
-}
-
-.text-btn {
-  margin-top: 18px;
-  border: 0;
-  background: transparent;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 11px;
   color: var(--text-muted);
-  font-size: 14px;
 }
 
-.text-btn:hover {
-  color: var(--text);
+.inline-progress-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inline-progress-pct {
+  flex-shrink: 0;
+  color: var(--tan);
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 
 /* ===== Settings ===== */

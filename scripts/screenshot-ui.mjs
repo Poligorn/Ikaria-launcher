@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 import { createServer } from 'node:http'
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import puppeteer from 'puppeteer-core'
 
 const root = resolve('out/renderer')
-const outDir = resolve('/opt/cursor/artifacts/ui-screens')
+const outDir = resolve(process.env.SHOT_DIR || 'artifacts/ui-screens')
 mkdirSync(outDir, { recursive: true })
-mkdirSync(resolve('artifacts/ui-screens'), { recursive: true })
 
 const mime = {
   '.html': 'text/html',
@@ -39,7 +38,7 @@ window.ikaria = {
       settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'dev', allowCustomMods: false, lowEndMode: false, discordRpc: true, language: 'ru' },
       profile: { id: '1', name: 'Poligorn', provider: 'offline' },
       manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'dev' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.1.0', downloads: {}, links: { telegram: 'https://t.me/aeronautics_ikaria', discord: 'https://discord.gg/V3EeEhxYqg' } },
-      installed: { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 },
+      installed: location.search.includes('fresh') ? null : { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 },
       launcherVersion: '0.1.0', busy: false,
       gamePath: '/Users/egor/Library/Application Support/ikaria-launcher/game/instances/ikaria',
       gameRoot: '/Users/egor/Library/Application Support/ikaria-launcher/game'
@@ -57,6 +56,10 @@ window.ikaria = {
   async checkUpdate(){ return { available:false } },
   async play(){}, async cancelPlay(){ return true }, async repairPack(){}, async chooseGameFolder(){ return null },
   async copyDiagnostics(){ return 'ok' }, async openExternal(){}, async refreshManifest(){},
+  async getSkin(){ return null }, async getRecentLogs(){ return [] }, onLauncherLog(){ return () => {} },
+  async checkPackUpdate(){ return { available:false } }, async getGameLog(){ return [] }, onGameLog(){ return () => {} },
+  onGameState(){ return () => {} }, async getInstallInfo(){ return { gameRoot:'/Users/egor/game', freeBytes: 50e9, installed:false } },
+  async openGameFolder(){ return '' },
   onSyncProgress(cb){ window.__sync = cb; return () => {} }
 }
 </script>`
@@ -69,7 +72,7 @@ window.ikaria = {
 await new Promise((r) => server.listen(4177, '127.0.0.1', r))
 
 const browser = await puppeteer.launch({
-  executablePath: '/usr/local/bin/google-chrome',
+  executablePath: process.env.CHROME_PATH || '/usr/local/bin/google-chrome',
   headless: true,
   args: ['--no-sandbox', '--disable-gpu', '--window-size=1280,720'],
   defaultViewport: { width: 1280, height: 720 },
@@ -79,10 +82,7 @@ await page.goto('http://127.0.0.1:4177/', { waitUntil: 'networkidle0' })
 await sleep(900)
 
 async function shot(name) {
-  const a = join(outDir, name)
-  const b = resolve('artifacts/ui-screens', name)
-  await page.screenshot({ path: a })
-  writeFileSync(b, readFileSync(a))
+  await page.screenshot({ path: join(outDir, name) })
   console.log('wrote', name)
 }
 
@@ -100,18 +100,25 @@ await page.evaluate(() => {
   btns.find((b) => b.textContent?.includes('Главная'))?.click()
 })
 await sleep(300)
+// Inline progress under the main button (no separate install screen).
 await page.evaluate(() => {
   window.__sync?.({
-    phase: 'verify',
-    label: 'Проверяем сборку…',
+    phase: 'pack',
+    label: 'Скачиваем моды…',
     current: 4,
     total: 5,
-    percent: 62,
-    detail: '128/200 · mods/create.jar',
+    percent: 64,
+    detail: '4 из 5 · Моды сборки · 48 / 74',
   })
 })
 await sleep(700)
-await shot('install.png')
+await shot('install-inline.png')
+
+await page.evaluate(() => {
+  window.__sync?.({ phase: 'error', label: 'Ошибка', current: 4, total: 5, error: 'Не удалось скачать файл: нет сети' })
+})
+await sleep(500)
+await shot('install-error.png')
 
 await browser.close()
 server.close()

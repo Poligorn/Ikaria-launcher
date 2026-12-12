@@ -40,7 +40,7 @@ describe('asset paths in sources', () => {
     expect(bad).toEqual([])
   })
   it('the logo is referenced relatively', () => {
-    for (const f of ['src/pages/HomePage.tsx', 'src/pages/InstallPage.tsx']) {
+    for (const f of ['src/pages/HomePage.tsx']) {
       expect(readFileSync(f, 'utf8')).toContain('src="./ui/logo-aeronautics-ikaria.png"')
     }
   })

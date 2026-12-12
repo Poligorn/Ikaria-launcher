@@ -22,14 +22,14 @@ import {
 import { AccountModal } from './components/AccountModal'
 import { InstallPathModal } from './components/InstallPathModal'
 import { playButtonState } from '@shared/play-button'
+import { isInstallPhase } from '@shared/install-ui'
 import { SidebarNav } from './components/SidebarNav'
 import { SkinHead } from './components/SkinHead'
 import { SkyStage } from './components/SkyStage'
 import { HomePage } from './pages/HomePage'
-import { InstallPage } from './pages/InstallPage'
 import { SettingsPage } from './pages/SettingsPage'
 
-type Tab = 'home' | 'settings' | 'install'
+type Tab = 'home' | 'settings'
 
 interface AppState {
   settings: LauncherSettings
@@ -64,16 +64,6 @@ const fallbackManifest: LauncherManifest = {
     wiki: 'https://poligorn.github.io/MC-Ikaria/',
   },
 }
-
-const INSTALL_PHASES = new Set([
-  'java',
-  'minecraft',
-  'neoforge',
-  'verify',
-  'pack',
-  'launch',
-  'manifest',
-])
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
@@ -123,15 +113,8 @@ export default function App() {
     })
     const off = api.onSyncProgress((p) => {
       setProgress(p)
-      if (INSTALL_PHASES.has(p.phase) || p.phase === 'error') {
-        setTab('install')
-      }
-      if (p.phase === 'running') {
-        window.setTimeout(() => setTab('home'), 800)
-      }
-      if (p.phase === 'idle' && p.label === 'Отменено') {
-        setTab('home')
-      }
+      // Progress is shown inline under the main button on Home (no separate install screen).
+      if (p.phase === 'error' && p.error) setError(p.error)
     })
     const pingTimer = window.setInterval(() => {
       void api.pingServer().then(setServer)
@@ -174,7 +157,7 @@ export default function App() {
   }, [installedPackVersion, packChannel])
 
   const installing = useMemo(
-    () => state.busy || INSTALL_PHASES.has(progress.phase),
+    () => state.busy || isInstallPhase(progress.phase),
     [state.busy, progress.phase],
   )
 
@@ -213,7 +196,7 @@ export default function App() {
   }
 
   async function startPlay() {
-    setTab('install')
+    setTab('home')
     setProgress({
       phase: 'manifest',
       label: 'Готовим…',
@@ -269,41 +252,6 @@ export default function App() {
   const telegram = state.manifest.links.telegram || 'https://t.me/aeronautics_ikaria'
   const discord = state.manifest.links.discord || 'https://discord.gg/V3EeEhxYqg'
   const gamePath = state.gamePath || state.gameRoot || '—'
-
-  if (tab === 'install') {
-    return (
-      <div className="app-shell install-shell">
-        <SkyStage className="install-stage">
-          <InstallPage
-            progress={progress}
-            installing={installing && progress.phase !== 'error'}
-            onBack={() => {
-              setTab('home')
-              if (progress.phase === 'error') setError(progress.error ?? error)
-            }}
-            onCancel={() => {
-              if (installing && progress.phase !== 'error') {
-                void window.ikaria.cancelPlay()
-              } else {
-                setTab('home')
-              }
-            }}
-          />
-        </SkyStage>
-        {accountOpen && (
-          <AccountModal
-            initialNickname={state.settings.nickname}
-            onClose={() => {
-            setAccountOpen(false)
-            setPlayAfterLogin(false)
-          }}
-            onOffline={saveOffline}
-            onElyby={saveElyby}
-          />
-        )}
-      </div>
-    )
-  }
 
   return (
     <div className="app-shell">
@@ -416,7 +364,9 @@ export default function App() {
             error={error}
             busy={installing}
             gameRunning={state.gameRunning === true}
+            progress={progress}
             onPlay={handleMainButton}
+            onCancel={() => void window.ikaria.cancelPlay()}
             onOpenNews={openNews}
           />
         )}
@@ -433,10 +383,15 @@ export default function App() {
               })
             }
             onRepair={() =>
-              void window.ikaria.repairPack().then(() => {
-                setTab('install')
-                return refreshState()
-              })
+              {
+                // progress is shown inline on Home
+                setError(null)
+                setTab('home')
+                void window.ikaria
+                  .repairPack()
+                  .catch((err) => setError(cleanIpcErrorMessage(err)))
+                  .then(() => refreshState())
+              }
             }
             onCopyDiagnostics={() => void window.ikaria.copyDiagnostics()}
             onDone={() => setTab('home')}

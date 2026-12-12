@@ -2,7 +2,8 @@ import type { NewsItem, ServerStatus } from '@shared/types'
 import { MAINTENANCE_LABEL, signalBarsFromLatency } from '@shared/server-status'
 import type { PackUpdateInfo } from '@shared/packwiz'
 import { LauncherLogPanel } from '../components/LauncherLogPanel'
-import { playButtonHelper, playButtonLabel, playButtonState } from '@shared/play-button'
+import type { SyncProgress } from '@shared/types'
+import { PlayAction } from '../components/PlayAction'
 
 interface Props {
   server: ServerStatus
@@ -16,7 +17,10 @@ interface Props {
   busy: boolean
   /** Game process is alive: the log panel shows the game's latest.log. */
   gameRunning?: boolean
+  /** Latest sync progress: drives the inline bar under the main button. */
+  progress: SyncProgress
   onPlay: () => void
+  onCancel: () => void
   onOpenNews: (item: NewsItem) => void
 }
 
@@ -42,14 +46,14 @@ export function HomePage({
   error,
   busy,
   gameRunning = false,
+  progress,
   onPlay,
+  onCancel,
   onOpenNews,
 }: Props) {
   const online = server.online
   const players = server.players
   const items = news.slice(0, 3)
-  const buttonState = playButtonState(packVersion, packUpdate)
-  const hasPackUpdate = buttonState === 'update'
   const maintenance = server.maintenance === true
   const bars = signalBarsFromLatency(online && !maintenance, server.latencyMs)
 
@@ -135,19 +139,15 @@ export function HomePage({
               NeoForge {neoforge ?? '21.1.250'}
             </div>
 
-            <button
-              type="button"
-              className="bevel-btn"
-              data-state={buttonState}
-              disabled={busy}
-              onClick={onPlay}
-            >
-              {playButtonLabel(buttonState, busy)}
-            </button>
-            <p className={`helper ${hasPackUpdate ? 'helper-update' : ''}`}>
-              {playButtonHelper(buttonState, packUpdate)}
-            </p>
-            {error && <div className="error-box">{error}</div>}
+            <PlayAction
+              packVersion={packVersion}
+              packUpdate={packUpdate}
+              busy={busy}
+              progress={progress}
+              error={error}
+              onPlay={onPlay}
+              onCancel={onCancel}
+            />
           </aside>
         </div>
       </div>

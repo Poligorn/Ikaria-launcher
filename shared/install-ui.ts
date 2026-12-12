@@ -1,51 +1,75 @@
 import type { SyncProgress } from './types'
 
-/**
- * Home/Install screen title from sync progress.
- * «Устанавливаем сборку» is shown only while something is really being
- * downloaded or installed; preparation/check steps before the pack
- * verification show «Проверка сборки».
- */
-export function installScreenTitle(progress: Pick<SyncProgress, 'phase' | 'label'>): string {
-  if (progress.phase === 'error') return 'Что-то пошло не так'
-  if (progress.phase === 'verify') return 'Проверка сборки'
-  if (progress.phase === 'launch' || progress.phase === 'running') return 'Запускаем игру'
-  // Existing download/install statuses (do not rename)
-  if (/обнов/i.test(progress.label)) return 'Обновляем сборку'
-  if (/скачив/i.test(progress.label)) return 'Устанавливаем сборку'
-  if (/устанавлив/i.test(progress.label)) return 'Устанавливаем сборку'
-  if (progress.phase === 'pack') {
-    // Pack sync finished without downloads ("Сборка актуальна").
-    if (/актуальн/i.test(progress.label)) return 'Проверка сборки'
-    return 'Обновляем сборку'
-  }
-  // manifest / java / minecraft / neoforge steps that only check what is
-  // already on disk ("Готовим…", "Проверяем Java 21…", "Готовим Minecraft…").
-  if (isPreparationPhase(progress.phase)) return 'Проверка сборки'
-  return 'Устанавливаем сборку'
+/** Phases during which the Home play card shows the inline progress instead of the helper text. */
+const ACTIVE_PHASES: ReadonlySet<SyncProgress['phase']> = new Set([
+  'manifest',
+  'java',
+  'minecraft',
+  'neoforge',
+  'verify',
+  'pack',
+  'launch',
+])
+
+/** true while the launcher is preparing / downloading / installing / launching. */
+export function isInstallPhase(phase: SyncProgress['phase']): boolean {
+  return ACTIVE_PHASES.has(phase)
 }
 
-function isPreparationPhase(phase: SyncProgress['phase']): boolean {
-  return phase === 'manifest' || phase === 'java' || phase === 'minecraft' || phase === 'neoforge'
-}
-
-export function installScreenLead(
-  progress: Pick<SyncProgress, 'phase' | 'error'> & Partial<Pick<SyncProgress, 'label'>>,
+/** «4 из 5 · Моды сборки · 48 / 74» — stage line shown under the progress bar. */
+export function stageDetail(
+  stageIndex: number,
+  totalStages: number,
+  stageLabel: string,
+  count?: { current: number; total: number },
 ): string {
-  if (progress.phase === 'error') return progress.error || 'Ошибка установки'
-  if (progress.phase === 'verify') return 'Сверяем файлы на диске — скачивание не нужно'
-  if (progress.phase === 'launch' || progress.phase === 'running') {
-    return 'Почти готово, запускаем Minecraft'
+  const base = `${stageIndex} из ${totalStages} · ${stageLabel}`
+  return count && count.total > 1 ? `${base} · ${count.current} / ${count.total}` : base
+}
+
+export type InlineButtonLabel = 'Загрузка…' | 'Установка…' | 'Проверка…' | 'Запуск…'
+
+export interface InlineProgressView {
+  /** Show the busy button + progress block. */
+  active: boolean
+  /** Text inside the muted main button. */
+  buttonLabel: InlineButtonLabel
+  /** 0–100, integer. */
+  percent: number
+  /** Left side of the status row. */
+  status: string
+  /** The «×» next to the button can cancel (not while the game is already starting). */
+  cancellable: boolean
+}
+
+function clampPercent(p: number): number {
+  return Math.max(0, Math.min(100, Math.round(p)))
+}
+
+/** What the busy play card shows for a sync-progress event. `busy` = a play/repair pipeline is running. */
+export function inlineProgressView(progress: SyncProgress, busy: boolean): InlineProgressView {
+  const active = busy || isInstallPhase(progress.phase)
+  const percent = clampPercent(
+    progress.percent ??
+      (progress.total > 0 ? (progress.current / progress.total) * 100 : 0),
+  )
+  const status =
+    progress.detail ||
+    (progress.total > 0 ? `${progress.current} из ${progress.total} · ${progress.label}` : 'Подготовка…')
+  let buttonLabel: InlineButtonLabel
+  if (progress.phase === 'launch' || progress.phase === 'running') buttonLabel = 'Запуск…'
+  else if (progress.phase === 'verify') buttonLabel = 'Проверка…'
+  else if (/устанавлив/i.test(progress.label)) buttonLabel = 'Установка…'
+  else if (/скачив|обнов|чин/i.test(progress.label)) buttonLabel = 'Загрузка…'
+  else if (progress.phase === 'manifest' || /проверя|готов|актуальн/i.test(progress.label)) buttonLabel = 'Проверка…'
+  else buttonLabel = 'Загрузка…'
+  return {
+    active,
+    buttonLabel,
+    percent,
+    status,
+    cancellable: active && progress.phase !== 'launch' && progress.phase !== 'running',
   }
-  const label = progress.label ?? ''
-  const downloading = /скачив|устанавлив|обнов/i.test(label)
-  if (!downloading && progress.phase === 'pack' && /актуальн/i.test(label)) {
-    return 'Сверяем файлы на диске — скачивание не нужно'
-  }
-  if (!downloading && isPreparationPhase(progress.phase)) {
-    return 'Сверяем файлы на диске — скачивание не нужно'
-  }
-  return 'Один раз, дальше запуск в один клик'
 }
 
 /** Map packwiz sync kind → SyncPhase for the install UI. */
