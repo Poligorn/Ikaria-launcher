@@ -39,6 +39,8 @@ jobs:
             target: win
           - os: macos-latest
             target: mac
+          - os: ubuntu-latest
+            target: linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +56,8 @@ jobs:
         run: |
           if [ "${{ matrix.target }}" = "mac" ]; then
             pnpm dist:mac
+          elif [ "${{ matrix.target }}" = "linux" ]; then
+            pnpm dist:linux
           else
             pnpm dist:win
           fi
@@ -66,6 +70,7 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
+            dist/*.AppImage
             dist/*.blockmap
             dist/latest*.yml
           if-no-files-found: warn
@@ -77,6 +82,7 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
+            dist/*.AppImage
             dist/*.blockmap
             dist/latest*.yml
           generate_release_notes: true

@@ -67,6 +67,15 @@ win:
       arch: [x64]
   artifactName: IkariaLauncher-${version}-win-${arch}.${ext}
 
+# Linux: AppImage (x64). electron-builder generates latest-linux.yml for electron-updater.
+linux:
+  icon: build/icon.png
+  category: Game
+  target:
+    - target: AppImage
+      arch: [x64]
+  artifactName: IkariaLauncher-${version}-linux.${ext}
+
 nsis:
   oneClick: true
   perMachine: false
