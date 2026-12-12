@@ -283,6 +283,92 @@ describe('errors and unsigned builds', () => {
   })
 })
 
+describe('0.2.1 → 0.2.2 upgrade path', () => {
+  /** Simulates an installed 0.2.1 build that discovers the published 0.2.2 release. */
+  function setupFor022(opts: {
+    platform: NodeJS.Platform
+    env?: Record<string, string | undefined>
+  }) {
+    const updater = new FakeUpdater()
+    updater.checkForUpdates.mockImplementation(async () => {
+      updater.emit('checking-for-update')
+      updater.emit('update-available', { version: '0.2.2' })
+      return {}
+    })
+    updater.downloadUpdate.mockImplementation(async () => {
+      updater.emit('download-progress', { percent: 55 })
+      updater.emit('update-downloaded', { version: '0.2.2' })
+      return ['file']
+    })
+    return setup({ platform: opts.platform, env: opts.env, updater })
+  }
+
+  it('Windows NSIS (latest.yml): detects 0.2.2 and can download + install', async () => {
+    const { service, updater } = setupFor022({ platform: 'win32' })
+    await service.init()
+    expect(service.getState()).toMatchObject({
+      status: 'available',
+      mode: 'auto',
+      version: '0.2.2',
+      fallbackUrl: manualDownloadUrl('0.2.2'),
+    })
+    await service.download()
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(1)
+    expect(service.getState()).toMatchObject({ status: 'downloaded', version: '0.2.2' })
+    service.install()
+    expect(updater.quitAndInstall).toHaveBeenCalledWith(false, true)
+  })
+
+  it('Linux AppImage (latest-linux.yml): detects 0.2.2 and can download + install', async () => {
+    const { service, updater } = setupFor022({
+      platform: 'linux',
+      env: { APPIMAGE: '/home/u/IkariaLauncher-0.2.1-linux.AppImage' },
+    })
+    await service.init()
+    expect(service.getState()).toMatchObject({
+      status: 'available',
+      mode: 'auto',
+      version: '0.2.2',
+      fallbackUrl: 'https://github.com/Poligorn/ikaria-launcher/releases/tag/v0.2.2',
+    })
+    await service.download()
+    service.install()
+    expect(updater.quitAndInstall).toHaveBeenCalledTimes(1)
+  })
+
+  it('Windows portable: offers a manual banner for 0.2.2 (no in-app download)', async () => {
+    const { service, updater } = setupFor022({
+      platform: 'win32',
+      env: { PORTABLE_EXECUTABLE_FILE: 'C:\\IkariaLauncher-0.2.1-win-portable.exe' },
+    })
+    await service.init()
+    expect(service.getState()).toMatchObject({
+      status: 'available',
+      mode: 'manual',
+      version: '0.2.2',
+      fallbackUrl: manualDownloadUrl('0.2.2'),
+    })
+    await service.download()
+    service.install()
+    expect(updater.downloadUpdate).not.toHaveBeenCalled()
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('macOS stays on the manual launcher.json banner (electron-updater disabled)', async () => {
+    const { service, loadUpdater } = setupFor022({ platform: 'darwin' })
+    await service.init()
+    expect(loadUpdater).not.toHaveBeenCalled()
+    expect(service.getState()).toEqual({ status: 'disabled', mode: 'disabled' })
+    // Legacy checkUpdateBanner: remote latest 0.2.2 beats an installed 0.2.1.
+    const orchestrator = readFileSync('electron/services/orchestrator.ts', 'utf8')
+    expect(orchestrator).toMatch(/compareSemver\(latest, LAUNCHER_VERSION\)/)
+    const manifest = JSON.parse(readFileSync('public/launcher.json', 'utf8')) as LauncherManifest
+    expect(manifest.latestLauncherVersion).toBe('0.2.2')
+    expect(manifest.downloads.macArm64).toContain('IkariaLauncher-0.2.2-mac-arm64.dmg')
+    expect(manifest.downloads.macX64).toContain('IkariaLauncher-0.2.2-mac-x64.dmg')
+  })
+})
+
 describe('release config', () => {
   const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -295,22 +381,52 @@ describe('release config', () => {
     expect(JSON.parse(read('package.json')).scripts['dist:win']).toContain('portable nsis')
   })
 
-  it('the release workflow uploads latest*.yml, .exe and .blockmap files', () => {
+  it('the release workflow uploads latest*.yml (Windows + Linux), .exe and .blockmap files', () => {
     const wf = read('.github/workflows/build.yml')
     expect(wf).toContain('dist/latest*.yml')
     expect(wf).toContain('dist/*.exe')
     expect(wf).toContain('dist/*.blockmap')
+    expect(wf).toContain('dist/*.AppImage')
+    // electron-builder emits latest.yml (NSIS) and latest-linux.yml (AppImage).
+    const yml = read('electron-builder.yml')
+    expect(yml).toMatch(/nsis:[\s\S]*artifactName: IkariaLauncher-\$\{version\}-win-setup\.\$\{ext\}/)
+    expect(yml).toMatch(/linux:[\s\S]*- target: AppImage/)
+    expect(yml).toContain('IkariaLauncher-${version}-linux.${ext}')
   })
 
-  it('version is 0.2.1 everywhere (package.json, LAUNCHER_VERSION, launcher.json)', () => {
+  it('0.2.2 artifact filenames stay consistent across electron-builder and launcher.json', () => {
     const pkg = JSON.parse(read('package.json')) as { version: string }
     const manifest = JSON.parse(read('public/launcher.json')) as LauncherManifest
-    expect(pkg.version).toBe('0.2.1')
-    expect(LAUNCHER_VERSION).toBe('0.2.1')
-    expect(manifest.latestLauncherVersion).toBe('0.2.1')
+    const yml = read('electron-builder.yml')
+    expect(pkg.version).toBe('0.2.2')
+    const expected = {
+      macArm64: `IkariaLauncher-${pkg.version}-mac-arm64.dmg`,
+      macX64: `IkariaLauncher-${pkg.version}-mac-x64.dmg`,
+      windows: `IkariaLauncher-${pkg.version}-win-portable.exe`,
+      linuxAppImage: `IkariaLauncher-${pkg.version}-linux.AppImage`,
+      winSetup: `IkariaLauncher-${pkg.version}-win-setup.exe`,
+    }
+    expect(manifest.downloads.macArm64).toContain(expected.macArm64)
+    expect(manifest.downloads.macX64).toContain(expected.macX64)
+    expect(manifest.downloads.windows).toContain(expected.windows)
+    expect(manifest.downloads.linuxAppImage).toContain(expected.linuxAppImage)
+    // electron-builder templates resolve ${version} from package.json → same filenames.
+    expect(yml).toContain('IkariaLauncher-${version}-mac-${arch}.${ext}')
+    expect(yml).toContain('IkariaLauncher-${version}-win-portable.${ext}')
+    expect(yml).toContain('IkariaLauncher-${version}-win-setup.${ext}')
+    expect(yml).toContain('IkariaLauncher-${version}-linux.${ext}')
+    expect(expected.winSetup).toBe(`IkariaLauncher-0.2.2-win-setup.exe`)
+  })
+
+  it('version is 0.2.2 everywhere (package.json, LAUNCHER_VERSION, launcher.json)', () => {
+    const pkg = JSON.parse(read('package.json')) as { version: string }
+    const manifest = JSON.parse(read('public/launcher.json')) as LauncherManifest
+    expect(pkg.version).toBe('0.2.2')
+    expect(LAUNCHER_VERSION).toBe('0.2.2')
+    expect(manifest.latestLauncherVersion).toBe('0.2.2')
     expect(manifest.minLauncherVersion).toBe('0.1.0')
-    for (const url of Object.values(manifest.downloads)) expect(url).toContain('IkariaLauncher-0.2.1-')
-    expect(read('electron/services/manifest.ts')).toContain("latestLauncherVersion: '0.2.1'")
-    expect(read('src/App.tsx')).toContain("latestLauncherVersion: '0.2.1'")
+    for (const url of Object.values(manifest.downloads)) expect(url).toContain('IkariaLauncher-0.2.2-')
+    expect(read('electron/services/manifest.ts')).toContain("latestLauncherVersion: '0.2.2'")
+    expect(read('src/App.tsx')).toContain("latestLauncherVersion: '0.2.2'")
   })
 })

@@ -58,7 +58,7 @@ const fallbackManifest: LauncherManifest = {
   pack: { stable: '', dev: '', defaultChannel: 'dev' },
   newsUrl: '',
   minLauncherVersion: '0.1.0',
-  latestLauncherVersion: '0.2.1',
+  latestLauncherVersion: '0.2.2',
   downloads: {},
   links: {
     telegram: 'https://t.me/aeronautics_ikaria',
