@@ -685,6 +685,26 @@ button,
   aspect-ratio: 462 / 184;
   image-rendering: pixelated;
   filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.18));
+  /* Gentle vertical levitation — slow ease-in-out so the mark stays readable. */
+  animation: logo-levitate 4.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes logo-levitate {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-img {
+    animation: none;
+    will-change: auto;
+  }
 }
 
 .tagline {
@@ -1480,7 +1500,7 @@ button,
     overflow: hidden;
   }
 
-  /* Narrow sidebar: show just "v0.2.1" (full text stays in the title tooltip). */
+  /* Narrow sidebar: show just "v0.2.2" (full text stays in the title tooltip). */
   .sidebar-version {
     margin: -6px 0 -6px;
     font-size: 10px;

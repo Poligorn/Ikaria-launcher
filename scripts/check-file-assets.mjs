@@ -44,9 +44,9 @@ try {
         getState: async () => ({
           settings: { nickname: 'Poligorn', authProvider: 'offline', memoryGb: 8, quickPlay: true, packChannel: 'stable', allowCustomMods: false, lowEndMode: false, discordRpc: true, language: 'ru' },
           profile: { id: '1', name: 'Poligorn', provider: 'offline' },
-          manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'stable' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.2.1', downloads: {}, links: {} },
+          manifest: { schemaVersion: 1, server: { host: 'mc-asi.online', port: 25565, name: 'Ikaria' }, pack: { stable: '', dev: '', defaultChannel: 'stable' }, newsUrl: '', minLauncherVersion: '0.1.0', latestLauncherVersion: '0.2.2', downloads: {}, links: {} },
           installed: installed ? { packVersion: '0.6.3', minecraft: '1.21.1', neoforge: '21.1.250', files: 147 } : null,
-          launcherVersion: '0.2.1', busy: false, gameRunning: false, gamePath: '/tmp/game', gameRoot: '/tmp/game',
+          launcherVersion: '0.2.2', busy: false, gameRunning: false, gamePath: '/tmp/game', gameRoot: '/tmp/game',
         }),
         pingServer: async () => ({ online: true, players: { online: 1, max: 2 }, latencyMs: 10, checkedAt: new Date().toISOString() }),
         fetchNews: async () => ({ updatedAt: new Date().toISOString(), items: [] }),
