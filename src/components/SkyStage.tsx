@@ -96,7 +96,6 @@ export function SkyStage({ children, className = '' }: { children: ReactNode; cl
         <div className="sky-clouds-top" />
         <div className="sky-img-layers">
           <SkyLayer id="far" sky={sky} />
-          <SkyLayer id="islands" sky={sky} />
           <SkyLayer id="near" sky={sky} />
         </div>
       </div>

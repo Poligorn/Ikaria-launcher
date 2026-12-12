@@ -2,7 +2,7 @@ import { type CSSProperties } from 'react'
 import { layerTintVars, type SkyColors } from '@shared/sky-layers'
 
 /**
- * Layered PNG sky (above the gradient, below the UI): far clouds → [traffic] → islands → near clouds.
+ * Layered PNG sky (above the gradient, below the UI): far clouds → near clouds.
  * Each layer is multiplied with the hour tint and covered by a haze, both only on opaque pixels.
  *
  * All URLs are relative to index.html ("./bg/…"): the packaged app loads it via file://, so
@@ -11,7 +11,6 @@ import { layerTintVars, type SkyColors } from '@shared/sky-layers'
  */
 const LAYERS = [
   { id: 'far', src: './bg/layer-far.png' },
-  { id: 'islands', src: './bg/layer-islands.png' },
   { id: 'near', src: './bg/layer-near.png' },
 ] as const
 
@@ -21,7 +20,7 @@ export function layerImageStyle(src: string): CSSProperties {
 }
 
 export function SkyLayer({ id, sky }: { id: (typeof LAYERS)[number]['id']; sky: SkyColors }) {
-  const index = LAYERS.findIndex((l) => l.id === id) as 0 | 1 | 2
+  const index = LAYERS.findIndex((l) => l.id === id) as 0 | 1
   return (
     <div
       className={`sky-img-layer sky-${id}`}

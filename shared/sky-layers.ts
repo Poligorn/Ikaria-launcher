@@ -1,6 +1,5 @@
 /**
- * Time-of-day tint for the layered sky background (far clouds / islands / near clouds /
- * sky traffic). The sky gradient itself stays with `sky-phase.ts` + CSS; this module only
+ * Time-of-day tint for the layered sky background (far clouds / near clouds). The sky gradient itself stays with `sky-phase.ts` + CSS; this module only
  * produces the per-hour colours that tint the transparent PNG layers (multiply + haze).
  *
  * Key points (hour → colours) are interpolated linearly in RGB, `hour` is fractional
@@ -14,25 +13,25 @@ interface Key {
   name: string
   top: string
   bot: string
-  /** far, islands, near */
-  tint: [string, string, string]
+  /** far, near */
+  tint: [string, string]
   haze: number
   stars: number
 }
 
 export const SKY_KEYS: readonly Key[] = [
-  { h: 0, name: 'ночь', top: '#070b1e', bot: '#1c2b58', tint: ['#4b5a96', '#56669f', '#6977ad'], haze: 0.45, stars: 1 },
-  { h: 5, name: 'рассвет', top: '#1d2452', bot: '#e08878', tint: ['#b08aa8', '#c49a9c', '#d6aaa8'], haze: 0.3, stars: 0.35 },
-  { h: 7.5, name: 'утро', top: '#3b76c6', bot: '#ffd8a6', tint: ['#efdcc8', '#f6e4cc', '#fff0dc'], haze: 0.22, stars: 0 },
-  { h: 12, name: 'день', top: '#1f5aa8', bot: '#94d0f2', tint: ['#ffffff', '#ffffff', '#ffffff'], haze: 0.22, stars: 0 },
-  { h: 16.5, name: 'золотой час', top: '#3d64aa', bot: '#f5c47e', tint: ['#ffe2b6', '#ffd59e', '#ffe8c4'], haze: 0.24, stars: 0 },
-  { h: 19, name: 'закат', top: '#3a2e6c', bot: '#ff7a48', tint: ['#e49686', '#ee9272', '#ffb292'], haze: 0.3, stars: 0.12 },
-  { h: 21, name: 'сумерки', top: '#141a42', bot: '#6c4079', tint: ['#776aa0', '#8577ad', '#9586bd'], haze: 0.38, stars: 0.6 },
-  { h: 24, name: 'ночь', top: '#070b1e', bot: '#1c2b58', tint: ['#4b5a96', '#56669f', '#6977ad'], haze: 0.45, stars: 1 },
+  { h: 0, name: 'ночь', top: '#070b1e', bot: '#1c2b58', tint: ['#4b5a96', '#6977ad'], haze: 0.45, stars: 1 },
+  { h: 5, name: 'рассвет', top: '#1d2452', bot: '#e08878', tint: ['#b08aa8', '#d6aaa8'], haze: 0.3, stars: 0.35 },
+  { h: 7.5, name: 'утро', top: '#3b76c6', bot: '#ffd8a6', tint: ['#efdcc8', '#fff0dc'], haze: 0.22, stars: 0 },
+  { h: 12, name: 'день', top: '#1f5aa8', bot: '#94d0f2', tint: ['#ffffff', '#ffffff'], haze: 0.22, stars: 0 },
+  { h: 16.5, name: 'золотой час', top: '#3d64aa', bot: '#f5c47e', tint: ['#ffe2b6', '#ffe8c4'], haze: 0.24, stars: 0 },
+  { h: 19, name: 'закат', top: '#3a2e6c', bot: '#ff7a48', tint: ['#e49686', '#ffb292'], haze: 0.3, stars: 0.12 },
+  { h: 21, name: 'сумерки', top: '#141a42', bot: '#6c4079', tint: ['#776aa0', '#9586bd'], haze: 0.38, stars: 0.6 },
+  { h: 24, name: 'ночь', top: '#070b1e', bot: '#1c2b58', tint: ['#4b5a96', '#6977ad'], haze: 0.45, stars: 1 },
 ]
 
-/** Haze strength per layer: far, islands, near. */
-export const HAZE_K = [1, 0.35, 0] as const
+/** Haze strength per layer: far, near. */
+export const HAZE_K = [1, 0] as const
 
 export function hexToRgb(s: string): RGB {
   return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as RGB
@@ -50,8 +49,8 @@ export interface SkyColors {
   name: string
   top: RGB
   bot: RGB
-  /** far, islands, near */
-  tint: [RGB, RGB, RGB]
+  /** far, near */
+  tint: [RGB, RGB]
   haze: number
   hazeColor: RGB
   stars: number
@@ -70,7 +69,7 @@ export function skyAt(hour: number): SkyColors {
     name: (t < 0.5 ? a : b).name,
     top,
     bot,
-    tint: [0, 1, 2].map((j) => mixRgb(hexToRgb(a.tint[j]), hexToRgb(b.tint[j]), t)) as [RGB, RGB, RGB],
+    tint: [0, 1].map((j) => mixRgb(hexToRgb(a.tint[j]), hexToRgb(b.tint[j]), t)) as [RGB, RGB],
     haze: a.haze + (b.haze - a.haze) * t,
     hazeColor: mixRgb(bot, top, 0.3),
     stars: a.stars + (b.stars - a.stars) * t,
@@ -102,8 +101,8 @@ export function isNightSky(stars: number): boolean {
   return stars > 0.3
 }
 
-/** CSS custom properties that tint one layer (index 0 far, 1 islands, 2 near). */
-export function layerTintVars(sky: SkyColors, index: 0 | 1 | 2): Record<string, string> {
+/** CSS custom properties that tint one layer (index 0 far, 1 near). */
+export function layerTintVars(sky: SkyColors, index: 0 | 1): Record<string, string> {
   return {
     '--tint': rgbCss(sky.tint[index]),
     '--haze-color': rgbCss(sky.hazeColor),

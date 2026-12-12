@@ -51,7 +51,6 @@ describe('asset paths in sources', () => {
     )
     expect(refs.sort()).toEqual([
       './bg/layer-far.png',
-      './bg/layer-islands.png',
       './bg/layer-near.png',
     ])
     for (const r of refs) expect(r.startsWith('./')).toBe(true)
@@ -64,7 +63,6 @@ describe('asset paths in sources', () => {
     }
     expect(size('bg/layer-far.png')).toEqual([3200, 900])
     expect(size('bg/layer-near.png')).toEqual([3200, 900])
-    expect(size('bg/layer-islands.png')).toEqual([1600, 900])
   })
   it('the renderer is built with a relative base', () => {
     expect(readFileSync('electron.vite.config.ts', 'utf8')).toMatch(/base:\s*['"]\.\//)
@@ -115,7 +113,6 @@ describe.skipIf(!existsSync(join(out, 'index.html')))('asset paths in the produc
   it('ships the sky layers that the bundle references', () => {
     for (const f of [
       'layer-far.png',
-      'layer-islands.png',
       'layer-near.png',
     ]) {
       expect(existsSync(join(out, 'bg', f)), f).toBe(true)

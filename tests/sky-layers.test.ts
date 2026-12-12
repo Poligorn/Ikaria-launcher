@@ -26,7 +26,6 @@ describe('skyAt', () => {
     expect(skyAt(12).tint).toEqual([
       [255, 255, 255],
       [255, 255, 255],
-      [255, 255, 255],
     ])
     expect(skyAt(12).stars).toBe(0)
   })
@@ -71,12 +70,11 @@ describe('skyAt', () => {
 })
 
 describe('tint css vars', () => {
-  it('far layer gets full haze, islands 35%, near none', () => {
+  it('far layer gets full haze, near none', () => {
     const s = skyAt(0)
-    expect(HAZE_K).toEqual([1, 0.35, 0])
+    expect(HAZE_K).toEqual([1, 0])
     expect(layerTintVars(s, 0)['--haze']).toBe('0.45')
-    expect(layerTintVars(s, 1)['--haze']).toBe('0.158')
-    expect(layerTintVars(s, 2)['--haze']).toBe('0')
+    expect(layerTintVars(s, 1)['--haze']).toBe('0')
     expect(layerTintVars(s, 0)['--tint']).toBe('rgb(75, 90, 150)')
   })
 })

@@ -537,7 +537,7 @@ button,
   filter: saturate(0.4) brightness(0.55);
 }
 
-/* ===== Layered PNG sky: far clouds / islands / near clouds, tinted by the hour ===== */
+/* ===== Layered PNG sky: far clouds / near clouds, tinted by the hour ===== */
 .sky-img-layers {
   position: absolute;
   inset: 0;
