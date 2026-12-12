@@ -537,7 +537,7 @@ button,
   filter: saturate(0.4) brightness(0.55);
 }
 
-/* ===== Layered PNG sky: far clouds / traffic / islands / near clouds, tinted by the hour ===== */
+/* ===== Layered PNG sky: far clouds / islands / near clouds, tinted by the hour ===== */
 .sky-img-layers {
   position: absolute;
   inset: 0;
@@ -562,8 +562,7 @@ button,
 }
 
 /* Haze: a child of the masked element, so it only covers the painted pixels. */
-.sky-img-layer::after,
-.sprite::after {
+.sky-img-layer::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -601,100 +600,11 @@ button,
   }
 }
 
-/* Sky traffic: 1 art pixel = background height / 225 (container query units). */
-.sky-traffic {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  container-type: size;
-}
-
-.mover {
-  position: absolute;
-  left: 0;
-  width: calc(var(--w) * 100cqh / 225);
-  height: calc(var(--h) * 100cqh / 225);
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-}
-
-.mover.right {
-  animation-name: fly-right;
-}
-
-.mover.left {
-  animation-name: fly-left;
-}
-
-.mover.left .sprite {
-  transform: scaleX(-1);
-}
-
-@keyframes fly-right {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100cqw);
-  }
-}
-
-@keyframes fly-left {
-  from {
-    transform: translateX(100cqw);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-.sprite {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background-color: var(--tint);
-  background-blend-mode: multiply;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  image-rendering: pixelated;
-}
-
-/* Plane beacon: one art pixel at the tail, only at night. */
-.sprite .light {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(100% / 12);
-  height: calc(100% / 5);
-  background: #ff4a3a;
-  z-index: 1;
-  opacity: 0;
-  animation: sky-blink 1s steps(1) infinite;
-}
-
-.sky-traffic.night .light {
-  opacity: 1;
-}
-
-@keyframes sky-blink {
-  50% {
-    visibility: hidden;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sky-far,
   .sky-near {
     animation: none;
     will-change: auto;
-  }
-  .mover {
-    animation-play-state: paused;
   }
 }
 

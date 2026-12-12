@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SKY_PHASES, getSkyPhaseForHour } from '@shared/sky-phase'
 import { fractionalHour, parseHourOverride, skyAt } from '@shared/sky-layers'
 import { SkyLayer } from './SkyLayers'
-import { SkyTraffic } from './SkyTraffic'
 
 /**
  * Stars in three depth layers that scroll sideways in an endless, seamless loop.
@@ -97,7 +96,6 @@ export function SkyStage({ children, className = '' }: { children: ReactNode; cl
         <div className="sky-clouds-top" />
         <div className="sky-img-layers">
           <SkyLayer id="far" sky={sky} />
-          <SkyTraffic sky={sky} />
           <SkyLayer id="islands" sky={sky} />
           <SkyLayer id="near" sky={sky} />
         </div>

@@ -2,16 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   HAZE_K,
   SKY_KEYS,
-  TRAFFIC_CONF,
-  TRAFFIC_HAZE_K,
   fractionalHour,
   hexToRgb,
   isNightSky,
   layerTintVars,
-  makeMover,
   parseHourOverride,
   skyAt,
-  trafficTintVars,
 } from '../shared/sky-layers'
 
 describe('skyAt', () => {
@@ -83,13 +79,6 @@ describe('tint css vars', () => {
     expect(layerTintVars(s, 2)['--haze']).toBe('0')
     expect(layerTintVars(s, 0)['--tint']).toBe('rgb(75, 90, 150)')
   })
-
-  it('traffic uses islands tint and haze × 0.6', () => {
-    const s = skyAt(0)
-    expect(TRAFFIC_HAZE_K).toBe(0.6)
-    expect(trafficTintVars(s)['--tint']).toBe(layerTintVars(s, 1)['--tint'])
-    expect(trafficTintVars(s)['--haze']).toBe('0.27')
-  })
 })
 
 describe('parseHourOverride (?hour= dev flag)', () => {
@@ -114,42 +103,5 @@ describe('fractionalHour', () => {
   it('is hours + minutes / 60', () => {
     expect(fractionalHour(new Date(2026, 0, 1, 19, 30))).toBe(19.5)
     expect(fractionalHour(new Date(2026, 0, 1, 0, 0))).toBe(0)
-  })
-})
-
-describe('makeMover', () => {
-  const seq = (...v: number[]) => {
-    let i = 0
-    return () => v[i++ % v.length]
-  }
-
-  it('stays inside the configured ranges', () => {
-    for (const kind of ['airship', 'plane'] as const) {
-      const c = TRAFFIC_CONF[kind]
-      for (const r of [0, 0.5, 0.999]) {
-        const m = makeMover(1, kind, 0, () => r)
-        expect(m.dur).toBeGreaterThanOrEqual(c.cross[0])
-        expect(m.dur).toBeLessThanOrEqual(c.cross[1])
-        expect(m.top).toBeGreaterThanOrEqual(c.top[0])
-        expect(m.top).toBeLessThanOrEqual(c.top[1])
-      }
-    }
-  })
-
-  it('picks the direction randomly and starts mid-way with a negative delay', () => {
-    // rand order: dur, dir, top
-    expect(makeMover(1, 'plane', 0, seq(0, 0.2, 0)).dir).toBe(1)
-    expect(makeMover(1, 'plane', 0, seq(0, 0.8, 0)).dir).toBe(-1)
-    const m = makeMover(2, 'airship', 0.5, seq(0, 0, 0))
-    expect(m.dur).toBe(75)
-    expect(m.delay).toBe(-37.5)
-    expect(makeMover(3, 'airship', 0, seq(0.5)).delay).toBeCloseTo(0, 10)
-  })
-
-  it('sprites are 22×10 and 12×5 art pixels, max 2 each', () => {
-    expect([TRAFFIC_CONF.airship.w, TRAFFIC_CONF.airship.h]).toEqual([22, 10])
-    expect([TRAFFIC_CONF.plane.w, TRAFFIC_CONF.plane.h]).toEqual([12, 5])
-    expect(TRAFFIC_CONF.airship.max).toBe(2)
-    expect(TRAFFIC_CONF.plane.max).toBe(2)
   })
 })
