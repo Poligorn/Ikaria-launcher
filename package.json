@@ -25,6 +25,7 @@
     "dist:win": "pnpm build && electron-builder --win portable nsis --x64 --config electron-builder.yml",
     "dist:linux": "pnpm build && electron-builder --linux AppImage --x64 --config electron-builder.yml",
     "fetch-news": "node scripts/fetch-news.mjs",
+    "publish-pack": "node scripts/publish-pack-r2.mjs",
     "postinstall": "node scripts/patch-xmcl.mjs && node scripts/patch-dev-icon.mjs",
     "screenshots": "pnpm build && node scripts/screenshot-ui.mjs"
   },
