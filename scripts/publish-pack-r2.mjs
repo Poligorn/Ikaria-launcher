@@ -11,22 +11,17 @@
  *
  * Cache-Control: дерево пака — 60 с, blobs — 1 год.
  *
- * Запуск:
- *   PACK_DIR=/path/to/MC-Ikaria \
- *   R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... \
- *   node scripts/publish-pack-r2.mjs --prefix pack/dev
- *
+ * Запуск из корня репозитория. Ключи читаются из окружения и из .env
+ * (уже заданные переменные окружения важнее файла):
+ *   node scripts/publish-pack-r2.mjs --pack /path/to/MC-Ikaria --prefix pack/dev
  *   node scripts/publish-pack-r2.mjs --pack /path/to/MC-Ikaria --dry-run
  *
- * Переменные (флаг перекрывает переменную):
- *   PACK_DIR              каталог сборки, внутри лежит pack.toml. Флаг --pack
- *   PACK_PREFIX           ключ в бакете, по умолчанию pack/dev. Флаг --prefix
- *   R2_ACCOUNT_ID         идентификатор аккаунта Cloudflare
- *   R2_ACCESS_KEY_ID      Access Key ID токена R2
- *   R2_SECRET_ACCESS_KEY  Secret Access Key токена R2
- *   R2_BUCKET             имя бакета, по умолчанию ikaria-dl
- *   R2_PUBLIC_BASE        публичный адрес, по умолчанию https://dl.mc-asi.online
- *   R2_SKIP_HOSTS         хосты без зеркала, через запятую. По умолчанию maven.ftb.dev
+ * Имена (первое есть — второе не нужно):
+ *   CLOUDFLARE_R2_ACCESS_KEY_ID     или R2_ACCESS_KEY_ID
+ *   CLOUDFLARE_R2_SECRET_ACCESS_KEY или R2_SECRET_ACCESS_KEY
+ *   CLOUDFLARE_R2_ENDPOINT          или R2_ACCOUNT_ID
+ *   CLOUDFLARE_R2_BUCKET            или R2_BUCKET (по умолчанию ikaria-dl)
+ *   PACK_DIR, PACK_PREFIX, R2_PUBLIC_BASE, R2_SKIP_HOSTS
  */
 import { createHash, createHmac } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
@@ -230,6 +225,62 @@ function hasFlag(name) {
   return process.argv.includes(name)
 }
 
+export function parseEnvText(text) {
+  const out = {}
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const eq = line.indexOf('=')
+    if (eq <= 0) continue
+    const key = line.slice(0, eq).trim()
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue
+    let value = line.slice(eq + 1).trim()
+    if (
+      (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
+      (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
+    ) {
+      value = value.slice(1, -1)
+    }
+    out[key] = value
+  }
+  return out
+}
+
+export function mergeEnv(env, fileEnv) {
+  const next = { ...env }
+  for (const [key, value] of Object.entries(fileEnv)) {
+    if (!next[key]) next[key] = value
+  }
+  return next
+}
+
+export async function loadRepoEnv(env = process.env, root = join(dirname(fileURLToPath(import.meta.url)), '..')) {
+  try {
+    const text = await readFile(join(root, '.env'), 'utf8')
+    return mergeEnv(env, parseEnvText(text))
+  } catch (err) {
+    if (err && err.code === 'ENOENT') return env
+    throw new Error('Не удалось прочитать .env')
+  }
+}
+
+function envValue(env, names) {
+  for (const name of names) {
+    const value = env[name]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return ''
+}
+
+export function r2HostFromEnv(env) {
+  const endpoint = envValue(env, ['CLOUDFLARE_R2_ENDPOINT'])
+  if (endpoint) {
+    return endpoint.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/\.$/, '')
+  }
+  const accountId = envValue(env, ['R2_ACCOUNT_ID'])
+  return accountId ? `${accountId}.r2.cloudflarestorage.com` : ''
+}
+
 export function readConfig(env = process.env, argvHas = hasFlag, argvGet = argValue) {
   if (argvHas('--help') || argvHas('-h')) {
     return { help: true }
@@ -243,6 +294,7 @@ export function readConfig(env = process.env, argvHas = hasFlag, argvGet = argVa
       .filter(Boolean),
   )
   const publicBase = (env.R2_PUBLIC_BASE || DEFAULT_PUBLIC_BASE).replace(/\/+$/, '')
+  const host = r2HostFromEnv(env)
   const config = {
     help: false,
     dryRun: argvHas('--dry-run'),
@@ -250,14 +302,18 @@ export function readConfig(env = process.env, argvHas = hasFlag, argvGet = argVa
     prefix,
     skipHosts,
     publicBase,
-    bucket: env.R2_BUCKET || DEFAULT_BUCKET,
-    accountId: env.R2_ACCOUNT_ID || '',
-    accessKeyId: env.R2_ACCESS_KEY_ID || '',
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY || '',
+    bucket: envValue(env, ['CLOUDFLARE_R2_BUCKET', 'R2_BUCKET']) || DEFAULT_BUCKET,
+    host,
+    accountId: envValue(env, ['R2_ACCOUNT_ID']),
+    accessKeyId: envValue(env, ['CLOUDFLARE_R2_ACCESS_KEY_ID', 'R2_ACCESS_KEY_ID']),
+    secretAccessKey: envValue(env, ['CLOUDFLARE_R2_SECRET_ACCESS_KEY', 'R2_SECRET_ACCESS_KEY']),
   }
   if (!config.packDir) throw new Error('Не задан каталог сборки: PACK_DIR или --pack')
   if (!config.dryRun) {
-    const missing = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'].filter((name) => !env[name])
+    const missing = []
+    if (!config.accessKeyId) missing.push('CLOUDFLARE_R2_ACCESS_KEY_ID')
+    if (!config.secretAccessKey) missing.push('CLOUDFLARE_R2_SECRET_ACCESS_KEY')
+    if (!config.host) missing.push('CLOUDFLARE_R2_ENDPOINT')
     if (missing.length) {
       throw new Error(`Нет ключей R2: ${missing.join(', ')}. Для плана без заливки есть флаг --dry-run`)
     }
@@ -270,9 +326,11 @@ function helpText() {
 
   node scripts/publish-pack-r2.mjs --pack <каталог> [--prefix pack/dev] [--dry-run]
 
-Переменные: PACK_DIR, PACK_PREFIX, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-R2_SECRET_ACCESS_KEY, R2_BUCKET (ikaria-dl), R2_PUBLIC_BASE
-(https://dl.mc-asi.online), R2_SKIP_HOSTS (maven.ftb.dev).`
+Ключи берутся из окружения или из .env в корне репозитория.
+Предпочтительно: CLOUDFLARE_R2_ACCESS_KEY_ID, CLOUDFLARE_R2_SECRET_ACCESS_KEY,
+CLOUDFLARE_R2_ENDPOINT (хост account-id.r2.cloudflarestorage.com),
+CLOUDFLARE_R2_BUCKET (ikaria-dl).
+Запасные имена: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ACCOUNT_ID, R2_BUCKET.`
 }
 
 async function mapPool(items, concurrency, worker) {
@@ -341,12 +399,8 @@ async function downloadToFile(url, dest) {
   throw new Error(`Не скачался ${url}: ${lastError instanceof Error ? lastError.message : lastError}`)
 }
 
-function r2Host(accountId) {
-  return `${accountId}.r2.cloudflarestorage.com`
-}
-
 async function r2Request(config, method, key, payloadHash, extraHeaders, body) {
-  const host = r2Host(config.accountId)
+  const host = config.host || (config.accountId ? `${config.accountId}.r2.cloudflarestorage.com` : '')
   const path = `/${encodeS3Key(config.bucket)}/${encodeS3Key(key)}`
   const headers = { ...extraHeaders }
   const signed = signV4({
@@ -535,7 +589,7 @@ async function main() {
     console.log(helpText())
     return
   }
-  const config = readConfig()
+  const config = readConfig(await loadRepoEnv())
   if (config.dryRun) {
     const mods = await loadMods(config.packDir)
     const indexText = await readFile(join(config.packDir, 'index.toml'), 'utf8')

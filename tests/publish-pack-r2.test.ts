@@ -5,7 +5,10 @@ import {
   encodeS3Key,
   isPublishedPackPath,
   isSkippedHost,
+  mergeEnv,
+  parseEnvText,
   parseModMeta,
+  readConfig,
   replaceIndexHashes,
   replacePackIndexHash,
   rewriteDownloadUrl,
@@ -98,5 +101,55 @@ describe('publish-pack-r2', () => {
     expect(first.authorization).toBe(second.authorization)
     expect(first.authorization).toContain('SignedHeaders=')
     expect(first.amzDate).toBe('20261214T160000Z')
+  })
+
+  it('prefers CLOUDFLARE_R2 names and falls back to R2 names', () => {
+    const noFlags = () => false
+    const preferred = readConfig(
+      {
+        PACK_DIR: '/pack',
+        CLOUDFLARE_R2_ACCESS_KEY_ID: 'cf-key',
+        CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'cf-secret',
+        CLOUDFLARE_R2_ENDPOINT: 'https://acct.r2.cloudflarestorage.com/unused',
+        CLOUDFLARE_R2_BUCKET: 'ikaria-dl',
+        R2_ACCESS_KEY_ID: 'old-key',
+        R2_ACCOUNT_ID: 'other',
+      },
+      noFlags,
+      () => undefined,
+    )
+    expect(preferred.accessKeyId).toBe('cf-key')
+    expect(preferred.secretAccessKey).toBe('cf-secret')
+    expect(preferred.host).toBe('acct.r2.cloudflarestorage.com')
+    expect(preferred.bucket).toBe('ikaria-dl')
+
+    const fallback = readConfig(
+      {
+        PACK_DIR: '/pack',
+        R2_ACCESS_KEY_ID: 'old-key',
+        R2_SECRET_ACCESS_KEY: 'old-secret',
+        R2_ACCOUNT_ID: 'acct',
+        R2_BUCKET: 'other-bucket',
+      },
+      noFlags,
+      () => undefined,
+    )
+    expect(fallback.accessKeyId).toBe('old-key')
+    expect(fallback.secretAccessKey).toBe('old-secret')
+    expect(fallback.host).toBe('acct.r2.cloudflarestorage.com')
+    expect(fallback.bucket).toBe('other-bucket')
+  })
+
+  it('reads .env text and does not override variables already set', () => {
+    const parsed = parseEnvText('# comment\nCLOUDFLARE_R2_ACCESS_KEY_ID=from-file\nR2_BUCKET="ikaria-dl"\n')
+    const merged = mergeEnv({ CLOUDFLARE_R2_ACCESS_KEY_ID: 'from-env' }, parsed)
+    expect(merged.CLOUDFLARE_R2_ACCESS_KEY_ID).toBe('from-env')
+    expect(merged.R2_BUCKET).toBe('ikaria-dl')
+  })
+
+  it('names missing keys without echoing their values', () => {
+    expect(() =>
+      readConfig({ PACK_DIR: '/pack', CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'do-not-print' }, () => false, () => undefined),
+    ).toThrowError(/^Нет ключей R2: CLOUDFLARE_R2_ACCESS_KEY_ID, CLOUDFLARE_R2_ENDPOINT/)
   })
 })
