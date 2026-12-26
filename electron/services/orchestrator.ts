@@ -253,10 +253,12 @@ export async function checkUpdateBanner(): Promise<UpdateBanner> {
   } else {
     downloadUrl = manifest.downloads.linuxAppImage
   }
+  const { mirrorUrlForLauncherDownload } = await import('../../shared/download-mirror')
   return {
     available: true,
     latestVersion: latest,
     downloadUrl,
+    mirrorDownloadUrl: downloadUrl ? mirrorUrlForLauncherDownload(downloadUrl) ?? undefined : undefined,
     message: `Доступна новая версия лаунчера ${latest}`,
   }
 }

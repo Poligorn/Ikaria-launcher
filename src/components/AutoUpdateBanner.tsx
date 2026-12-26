@@ -19,6 +19,15 @@ export function AutoUpdateBanner({ state, onDownload, onInstall, onOpenUrl }: Pr
       Скачать вручную
     </button>
   ) : null
+  const mirrorBtn = state.mirrorFallbackUrl ? (
+    <button
+      type="button"
+      className="ghost-btn inline"
+      onClick={() => onOpenUrl(state.mirrorFallbackUrl!)}
+    >
+      Скачать с зеркала
+    </button>
+  ) : null
 
   switch (state.status) {
     case 'available':
@@ -29,6 +38,7 @@ export function AutoUpdateBanner({ state, onDownload, onInstall, onOpenUrl }: Pr
               Доступна новая версия лаунчера{v}. Portable-версия обновляется вручную: скачайте новый .exe.
             </span>
             {manualBtn}
+            {mirrorBtn}
           </div>
         )
       }
@@ -38,6 +48,7 @@ export function AutoUpdateBanner({ state, onDownload, onInstall, onOpenUrl }: Pr
           <button type="button" className="ghost-btn inline" onClick={onDownload}>
             Скачать обновление
           </button>
+          {mirrorBtn}
         </div>
       )
     case 'downloading':
@@ -63,6 +74,7 @@ export function AutoUpdateBanner({ state, onDownload, onInstall, onOpenUrl }: Pr
         <div className="update-banner update-banner-error" role="alert">
           <span>{state.message ?? 'Не удалось обновить лаунчер. Скачайте новую версию вручную.'}</span>
           {manualBtn}
+          {mirrorBtn}
         </div>
       )
     default:

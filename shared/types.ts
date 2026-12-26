@@ -184,6 +184,8 @@ export interface UpdateBanner {
   available: boolean
   latestVersion?: string
   downloadUrl?: string
+  /** Тот же файл на dl.mc-asi.online. Показывается рядом с основной ссылкой. */
+  mirrorDownloadUrl?: string
   message?: string
 }
 
@@ -215,6 +217,8 @@ export interface AutoUpdateState {
   message?: string
   /** Ссылка на ручную загрузку (страница релиза на GitHub). */
   fallbackUrl?: string
+  /** Тот же релиз на dl.mc-asi.online, если GitHub не открывается. */
+  mirrorFallbackUrl?: string
 }
 
 export const DEFAULT_SETTINGS: LauncherSettings = {

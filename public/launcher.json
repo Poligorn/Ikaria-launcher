@@ -20,6 +20,16 @@
     "windows": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.2.2-win-portable.exe",
     "linuxAppImage": "https://github.com/Poligorn/ikaria-launcher/releases/latest/download/IkariaLauncher-0.2.2-linux.AppImage"
   },
+  "packMirrors": {
+    "stable": "https://dl.mc-asi.online/pack/stable/pack.toml",
+    "dev": "https://dl.mc-asi.online/pack/dev/pack.toml"
+  },
+  "downloadMirrors": {
+    "macArm64": "https://dl.mc-asi.online/launcher/IkariaLauncher-0.2.2-mac-arm64.dmg",
+    "macX64": "https://dl.mc-asi.online/launcher/IkariaLauncher-0.2.2-mac-x64.dmg",
+    "windows": "https://dl.mc-asi.online/launcher/IkariaLauncher-0.2.2-win-portable.exe",
+    "linuxAppImage": "https://dl.mc-asi.online/launcher/IkariaLauncher-0.2.2-linux.AppImage"
+  },
   "discord": {
     "applicationId": "1557727891460988948",
     "buttons": [

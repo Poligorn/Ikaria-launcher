@@ -16,6 +16,7 @@ import {
   parseTelegramPreviewHtml,
 } from '../../shared/news'
 import type { NewsFeed } from '../../shared/types'
+import { mirrorUrlForNews } from '../../shared/download-mirror'
 
 export const NEWS_FETCH_TIMEOUT_MS = 10_000
 export type FetchFn = typeof fetch
@@ -157,6 +158,15 @@ export async function loadNewsFeed(options: LoadNewsOptions = {}): Promise<NewsF
   if (remote?.items.length) {
     if (!options.skipCacheWrite) writeNewsCache(cachePath, remote)
     return remote
+  }
+
+  const newsMirror = mirrorUrlForNews(newsUrl)
+  if (newsMirror) {
+    const mirrored = await loadRemoteNewsJson(newsMirror, fetchImpl, timeoutMs)
+    if (mirrored?.items.length) {
+      if (!options.skipCacheWrite) writeNewsCache(cachePath, mirrored)
+      return mirrored
+    }
   }
 
   const bundled = loadNewsJsonFiles(options.bundledPaths ?? defaultBundledPaths())
