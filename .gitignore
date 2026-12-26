@@ -12,4 +12,5 @@ coverage/
 *.part
 game/
 .java-cache/
+.cache/
 *.tsbuildinfo

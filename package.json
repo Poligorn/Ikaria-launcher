@@ -1,7 +1,7 @@
 {
   "name": "ikaria-launcher",
   "productName": "Ikaria Launcher",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Branded Minecraft launcher for Aeronautics Ikaria (NeoForge 1.21.1)",
   "author": "Aeronautics Ikaria <support@mc-asi.online>",
   "license": "MIT",
@@ -26,6 +26,7 @@
     "dist:linux": "pnpm build && electron-builder --linux AppImage --x64 --config electron-builder.yml",
     "fetch-news": "node scripts/fetch-news.mjs",
     "publish-pack": "node scripts/publish-pack-r2.mjs",
+    "publish-mirror": "node scripts/publish-mirror-r2.mjs",
     "postinstall": "node scripts/patch-xmcl.mjs && node scripts/patch-dev-icon.mjs",
     "screenshots": "pnpm build && node scripts/screenshot-ui.mjs"
   },

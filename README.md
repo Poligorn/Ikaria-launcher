@@ -102,6 +102,29 @@ CI: `.github/workflows/build.yml` собирает macOS и Windows по тег�
 | `pnpm lint` | ESLint |
 | `pnpm fetch-news` | Локальная генерация `news.json` |
 | `pnpm dist:mac` / `pnpm dist:win` | electron-builder (macOS dmg+zip, Windows portable .exe) |
+| `pnpm publish-pack` | Заливка Packwiz-сборки в R2 (`dl.mc-asi.online`) |
+| `pnpm publish-mirror` | Заливка сборки, Java 21, Minecraft/NeoForge и лаунчера на `dl.mc-asi.online` |
+
+## Зеркало dl.mc-asi.online
+
+Основные адреса остаются GitHub, Adoptium, Mojang, Modrinth и CurseForge. Если они не открываются, лаунчер берёт копию с `https://dl.mc-asi.online`.
+
+Ключи R2 лежат только в локальном `.env` (см. `.env.example`). В git их не коммитить.
+
+```bash
+# Сначала соберите лаунчер 0.2.3: Windows и Linux здесь, macOS .dmg на Mac.
+pnpm dist:win
+pnpm dist:linux
+# на Mac: pnpm dist:mac
+
+# План без заливки
+pnpm publish-mirror -- --dry-run --pack-dev /path/to/MC-Ikaria-dev --pack-stable /path/to/MC-Ikaria-main
+
+# Заливка сборки pack/dev и pack/stable, Java, Minecraft 1.21.1, NeoForge и файлов лаунчера из dist/
+pnpm publish-mirror -- --pack-dev /path/to/MC-Ikaria-dev --pack-stable /path/to/MC-Ikaria-main
+```
+
+`maven.ftb.dev` на зеркало не копируется.
 
 ## Статус M0 / MVP foundation
 

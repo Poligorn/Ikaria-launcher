@@ -33,6 +33,14 @@ describe('publish-pack-r2', () => {
     expect(cacheControlForKey('pack/dev/index.toml')).toBe('public, max-age=60')
     expect(cacheControlForKey('pack/dev/mods/example.pw.toml')).toBe('public, max-age=60')
     expect(cacheControlForKey('blobs/abc')).toBe('public, max-age=31536000, immutable')
+    expect(cacheControlForKey('java/temurin-21-linux-x64.tar.gz')).toBe('public, max-age=31536000, immutable')
+    expect(cacheControlForKey('minecraft/libraries.minecraft.net/com/example/lib.jar')).toBe(
+      'public, max-age=31536000, immutable',
+    )
+    expect(cacheControlForKey('launcher/IkariaLauncher-0.2.3-win-portable.exe')).toBe(
+      'public, max-age=31536000, immutable',
+    )
+    expect(cacheControlForKey('launcher/news.json')).toBe('public, max-age=60')
   })
 
   it('encodes spaces and plus signs, and keeps slashes', () => {

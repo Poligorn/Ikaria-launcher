@@ -44,7 +44,16 @@ const PUBLISHED_PREFIXES = ['mods/', 'config/', 'kubejs/', 'resourcepacks/', 'sh
 const ROOT_FILES = new Set(['options.txt', 'servers.dat', 'pack.toml', 'index.toml'])
 
 export function cacheControlForKey(key) {
-  return key.startsWith('blobs/') ? BLOB_CACHE_CONTROL : PACK_CACHE_CONTROL
+  if (key === 'launcher/news.json' || key.startsWith('pack/')) return PACK_CACHE_CONTROL
+  if (
+    key.startsWith('blobs/') ||
+    key.startsWith('java/') ||
+    key.startsWith('minecraft/') ||
+    key.startsWith('launcher/')
+  ) {
+    return BLOB_CACHE_CONTROL
+  }
+  return PACK_CACHE_CONTROL
 }
 
 export function encodeS3Key(key) {
@@ -281,6 +290,26 @@ export function r2HostFromEnv(env) {
   return accountId ? `${accountId}.r2.cloudflarestorage.com` : ''
 }
 
+export function readUploadConfig(env = process.env) {
+  const publicBase = (env.R2_PUBLIC_BASE || DEFAULT_PUBLIC_BASE).replace(/\/+$/, '')
+  const config = {
+    publicBase,
+    bucket: envValue(env, ['CLOUDFLARE_R2_BUCKET', 'R2_BUCKET']) || DEFAULT_BUCKET,
+    host: r2HostFromEnv(env),
+    accountId: envValue(env, ['R2_ACCOUNT_ID']),
+    accessKeyId: envValue(env, ['CLOUDFLARE_R2_ACCESS_KEY_ID', 'R2_ACCESS_KEY_ID']),
+    secretAccessKey: envValue(env, ['CLOUDFLARE_R2_SECRET_ACCESS_KEY', 'R2_SECRET_ACCESS_KEY']),
+  }
+  const missing = []
+  if (!config.accessKeyId) missing.push('CLOUDFLARE_R2_ACCESS_KEY_ID')
+  if (!config.secretAccessKey) missing.push('CLOUDFLARE_R2_SECRET_ACCESS_KEY')
+  if (!config.host) missing.push('CLOUDFLARE_R2_ENDPOINT')
+  if (missing.length) {
+    throw new Error(`Нет ключей R2: ${missing.join(', ')}`)
+  }
+  return config
+}
+
 export function readConfig(env = process.env, argvHas = hasFlag, argvGet = argValue) {
   if (argvHas('--help') || argvHas('-h')) {
     return { help: true }
@@ -356,7 +385,7 @@ function httpsCall(method, host, path, headers, body) {
       })
     })
     req.on('error', reject)
-    req.setTimeout(120_000, () => req.destroy(new Error(`Таймаут ${method} ${path}`)))
+    req.setTimeout(600_000, () => req.destroy(new Error(`Таймаут ${method} ${path}`)))
     if (body) {
       body.on('error', reject)
       body.pipe(req)
@@ -364,7 +393,7 @@ function httpsCall(method, host, path, headers, body) {
   })
 }
 
-async function hashFile(path, algos) {
+export async function hashFile(path, algos) {
   const hashes = algos.map((algo) => createHash(algo))
   await pipeline(
     createReadStream(path),
@@ -378,7 +407,7 @@ async function hashFile(path, algos) {
   return Object.fromEntries(algos.map((algo, i) => [algo, hashes[i].digest('hex')]))
 }
 
-async function downloadToFile(url, dest) {
+export async function downloadToFile(url, dest) {
   let lastError
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -435,7 +464,7 @@ async function blobExists(config, sha256) {
   throw new Error(`HEAD blobs/${sha256}: HTTP ${response.status} ${response.body.slice(0, 200)}`)
 }
 
-async function putFile(config, key, filePath, sha256) {
+export async function putFile(config, key, filePath, sha256) {
   const size = (await stat(filePath)).size
   const cacheControl = cacheControlForKey(key)
   const headers = {
