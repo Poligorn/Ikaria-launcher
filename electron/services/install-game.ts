@@ -16,6 +16,39 @@ import {
   resolveNeoForgedInstallerFile,
 } from '@xmcl/installer'
 import { getMinecraftFolder } from './paths'
+import {
+  MINECRAFT_VERSION_MANIFEST_MIRROR,
+  mirrorUrlForMinecraft,
+} from '../../shared/download-mirror'
+
+function installRuntimeWithMirror(): InstallRuntime {
+  const base = createDefaultNodeInstallRuntime()
+  return {
+    ...base,
+    download: async (files) => {
+      try {
+        await base.download(files)
+      } catch (err) {
+        const mirrored = files.map((file) => {
+          const urls = (Array.isArray(file.urls) ? file.urls : [file.urls])
+            .map((url) => (typeof url === 'string' ? mirrorUrlForMinecraft(url) : null))
+            .filter((url): url is string => Boolean(url))
+          return urls.length ? { ...file, urls } : null
+        })
+        if (mirrored.some((file) => file == null)) throw err
+        await base.download(mirrored as typeof files)
+      }
+    },
+  }
+}
+
+async function loadVersionList() {
+  try {
+    return await getVersionList()
+  } catch {
+    return await getVersionList({ remote: MINECRAFT_VERSION_MANIFEST_MIRROR })
+  }
+}
 
 export interface GameInstallProgress {
   label: string
@@ -52,14 +85,14 @@ async function installVanilla(
   minecraftId: string,
   onProgress?: (p: GameInstallProgress) => void,
 ): Promise<void> {
-  const list = await getVersionList()
+  const list = await loadVersionList()
   const meta = list.versions.find((v) => v.id === minecraftId)
   if (!meta) {
     throw new Error(`Версия Minecraft ${minecraftId} не найдена в манифесте Mojang`)
   }
 
   let downloading = false
-  const runtime = trackRealInstalls(createDefaultNodeInstallRuntime(), () => {
+  const runtime = trackRealInstalls(installRuntimeWithMirror(), () => {
     if (downloading) return
     downloading = true
     onProgress?.({ label: 'Скачиваем Minecraft…', current: 1, total: 4, detail: minecraftId })
@@ -181,7 +214,7 @@ export async function ensureMinecraftAndNeoForge(options: {
   )
 
   let installing = false
-  const runtime = trackRealInstalls(createDefaultNodeInstallRuntime(), () => {
+  const runtime = trackRealInstalls(installRuntimeWithMirror(), () => {
     if (installing) return
     installing = true
     options.onProgress?.({

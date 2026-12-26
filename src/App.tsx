@@ -365,6 +365,15 @@ export default function App() {
                 Скачать
               </button>
             )}
+            {update.mirrorDownloadUrl && (
+              <button
+                type="button"
+                className="ghost-btn inline"
+                onClick={() => void window.ikaria.openExternal(update.mirrorDownloadUrl!)}
+              >
+                Скачать с зеркала
+              </button>
+            )}
           </div>
         )}
 

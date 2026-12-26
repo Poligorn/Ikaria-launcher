@@ -32,6 +32,7 @@ import {
   isTransientError,
   mapPool,
 } from '../../shared/http'
+import { DOWNLOAD_MIRROR_ORIGIN, mirrorUrlForPackFile } from '../../shared/download-mirror'
 import { launcherLog } from './launcher-log'
 import { removeDisabledTwin, resolveLocalPackFile } from './low-end-mode'
 import type { PackwizIndexEntry, PackwizMetaFile, PackwizPack } from '../../shared/types'
@@ -55,7 +56,19 @@ function baseUrlFromPackTomlUrl(packTomlUrl: string): string {
 }
 
 async function fetchText(url: string, signal?: AbortSignal): Promise<string> {
-  return fetchTextWithRetry(url, { signal, retries: 5 })
+  try {
+    return await fetchTextWithRetry(url, { signal, retries: 5 })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    const mirror = mirrorUrlForPackFile(url)
+    if (!mirror) throw err
+    launcherLog.warn('Pack file fetch failed, trying mirror', {
+      url,
+      mirror,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return fetchTextWithRetry(mirror, { signal, retries: 3 })
+  }
 }
 
 /** Stream-hash a file (does not block the main process like readFileSync did). */
@@ -71,9 +84,7 @@ async function hashFile(path: string, format: string): Promise<string | null> {
 const DOWNLOAD_IDLE_TIMEOUT_MS = 30_000
 const DOWNLOAD_ATTEMPTS = 3
 
-async function downloadToFile(url: string, dest: string, signal?: AbortSignal): Promise<void> {
-  mkdirSync(dirname(dest), { recursive: true })
-  const tmp = `${dest}.part`
+async function downloadOnce(url: string, tmp: string, dest: string, signal?: AbortSignal): Promise<void> {
   let lastError: unknown
   for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
     try {
@@ -98,6 +109,64 @@ async function downloadToFile(url: string, dest: string, signal?: AbortSignal): 
     }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
+async function downloadToFile(
+  url: string,
+  dest: string,
+  signal?: AbortSignal,
+  fallbackUrls: string[] = [],
+): Promise<void> {
+  mkdirSync(dirname(dest), { recursive: true })
+  const tmp = `${dest}.part`
+  const candidates = [url, ...fallbackUrls.filter((item) => item && item !== url)]
+  let lastError: unknown
+  for (const candidate of candidates) {
+    try {
+      await downloadOnce(candidate, tmp, dest, signal)
+      return
+    } catch (err) {
+      lastError = err
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+      if (candidate !== candidates[candidates.length - 1]) {
+        launcherLog.warn('Download failed, trying mirror', {
+          url: candidate,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
+/** Запасные адреса: тот же файл сборки или jar из уже переписанного .pw.toml на зеркале. */
+async function mirrorFallbacksFor(
+  item: ExpandedPackFile,
+  packTomlUrl: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const fallbacks: string[] = []
+  const mapped = mirrorUrlForPackFile(item.source.url)
+  if (mapped) fallbacks.push(mapped)
+  if (!item.metaFile || item.source.url.startsWith(`${DOWNLOAD_MIRROR_ORIGIN}/`)) return fallbacks
+  const metaMirror = mirrorUrlForPackFile(new URL(item.metaFile, packBaseForMirror(packTomlUrl)).toString())
+  if (!metaMirror) return fallbacks
+  try {
+    const meta = parseMetaToml(await fetchTextWithRetry(metaMirror, { signal, retries: 3 }))
+    const mirrored = resolveMetaDownloadUrl(meta)
+    if (mirrored && mirrored !== item.source.url && !fallbacks.includes(mirrored)) fallbacks.push(mirrored)
+  } catch (err) {
+    if (signal?.aborted) throw err
+    launcherLog.warn('Mirror mod metadata unavailable', {
+      metaMirror,
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+  return fallbacks
+}
+
+function packBaseForMirror(packTomlUrl: string): string {
+  return baseUrlFromPackTomlUrl(packTomlUrl)
 }
 
 function listLocalModJars(instanceDir: string): string[] {
@@ -126,9 +195,21 @@ export async function loadPack(
   packTomlUrl: string,
   signal?: AbortSignal,
 ): Promise<{ pack: PackwizPack; baseUrl: string }> {
-  const raw = await fetchText(packTomlUrl, signal)
-  const pack = parsePackToml(raw)
-  return { pack, baseUrl: baseUrlFromPackTomlUrl(packTomlUrl) }
+  try {
+    const raw = await fetchTextWithRetry(packTomlUrl, { signal, retries: 5 })
+    return { pack: parsePackToml(raw), baseUrl: baseUrlFromPackTomlUrl(packTomlUrl) }
+  } catch (err) {
+    if (signal?.aborted) throw err
+    const mirror = mirrorUrlForPackFile(packTomlUrl)
+    if (!mirror) throw err
+    launcherLog.warn('pack.toml fetch failed, trying mirror', {
+      url: packTomlUrl,
+      mirror,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    const raw = await fetchTextWithRetry(mirror, { signal, retries: 3 })
+    return { pack: parsePackToml(raw), baseUrl: baseUrlFromPackTomlUrl(mirror) }
+  }
 }
 
 /**
@@ -161,6 +242,8 @@ export async function loadIndex(baseUrl: string, pack: PackwizPack, signal?: Abo
 export interface ExpandedPackFile {
   entry: PackwizIndexEntry
   destRel: string
+  /** Исходный путь .pw.toml в индексе. Нужен, чтобы взять URL jar с зеркала. */
+  metaFile?: string
   /** `side` from the .pw.toml (metafiles only); drives «Режим для слабых ПК». */
   side?: 'client' | 'server' | 'both'
   source: { kind: 'pack' | 'remote'; url: string; hash: string; hashFormat: string }
@@ -172,7 +255,7 @@ export interface ExpandedPackFile {
  * downloading index.toml plus one .pw.toml per mod (~150 requests) on every launch.
  */
 interface PackCache {
-  version: 2
+  version: 3
   packTomlUrl: string
   indexHash: string
   files: ExpandedPackFile[]
@@ -187,7 +270,7 @@ function readPackCache(gameDir: string | undefined, packTomlUrl: string, indexHa
     const path = getPackCachePath(gameDir)
     if (!existsSync(path)) return null
     const cache = JSON.parse(readFileSync(path, 'utf8')) as PackCache
-    if (cache.version !== 2 || cache.packTomlUrl !== packTomlUrl || cache.indexHash !== indexHash) {
+    if (cache.version !== 3 || cache.packTomlUrl !== packTomlUrl || cache.indexHash !== indexHash) {
       return null
     }
     // Re-validate paths in case the cache file was edited / corrupted.
@@ -204,7 +287,7 @@ function writePackCache(
   indexHash: string,
   files: ExpandedPackFile[],
 ): void {
-  const cache: PackCache = { version: 2, packTomlUrl, indexHash, files }
+  const cache: PackCache = { version: 3, packTomlUrl, indexHash, files }
   const path = getPackCachePath(gameDir)
   writeFileSync(`${path}.tmp`, JSON.stringify(cache), 'utf8')
   renameSync(`${path}.tmp`, path)
@@ -232,6 +315,7 @@ export async function expandClientFiles(
         if (!destRel) throw new Error(`Небезопасный путь в сборке: ${entry.file}`)
         return {
           side: meta.side,
+          metaFile: entry.file,
           entry: {
             ...entry,
             file: destRel,
@@ -403,7 +487,14 @@ export async function syncPackwiz(options: {
         })
         return
       }
-      await downloadToFile(item.source.url, abs, options.signal)
+      try {
+        await downloadToFile(item.source.url, abs, options.signal)
+      } catch (err) {
+        if (options.signal?.aborted) throw err
+        const fallbacks = await mirrorFallbacksFor(item, options.packTomlUrl, options.signal)
+        if (!fallbacks.length) throw err
+        await downloadToFile(fallbacks[0]!, abs, options.signal, fallbacks.slice(1))
+      }
       const actual = await hashFile(abs, item.source.hashFormat)
       if (actual != null && actual.toLowerCase() !== item.source.hash.toLowerCase()) {
         rmSync(abs, { force: true })

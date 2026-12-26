@@ -6,6 +6,7 @@ import { platform, arch } from 'node:os'
 import { createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { getJavaHome } from './paths'
+import { javaMirrorUrl } from '../../shared/download-mirror'
 
 const execFileAsync = promisify(execFile)
 
@@ -129,9 +130,19 @@ export async function ensureJava21(
   const javaHome = getJavaHome(options.gameDir)
   const archivePath = join(javaHome, `temurin-21.${archiveExt}`)
 
-  const res = await fetch(api, { redirect: 'follow' })
-  if (!res.ok || !res.body) {
-    throw new Error(`Не удалось скачать Java 21 (Adoptium HTTP ${res.status})`)
+  const mirror = javaMirrorUrl(os, cpu, archiveExt)
+  let res: Response
+  try {
+    res = await fetch(api, { redirect: 'follow' })
+    if (!res.ok || !res.body) {
+      throw new Error(`Не удалось скачать Java 21 (Adoptium HTTP ${res.status})`)
+    }
+  } catch (err) {
+    res = await fetch(mirror, { redirect: 'follow' })
+    if (!res.ok || !res.body) {
+      const primary = err instanceof Error ? err.message : String(err)
+      throw new Error(`Не удалось скачать Java 21 (${primary}; зеркало HTTP ${res.status})`)
+    }
   }
 
   // Node fetch body → file

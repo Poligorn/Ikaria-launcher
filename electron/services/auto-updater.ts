@@ -15,6 +15,7 @@
  * поэтому его можно тестировать без Electron.
  */
 import type { AutoUpdateMode, AutoUpdateState } from '../../shared/types'
+import { mirrorUrlForLauncherFile } from '../../shared/download-mirror'
 
 export const GITHUB_OWNER = 'Poligorn'
 export const GITHUB_REPO = 'ikaria-launcher'
@@ -110,11 +111,30 @@ export function createAutoUpdateService(deps: AutoUpdateDeps): AutoUpdateService
     deps.emit(state)
   }
 
+  function mirrorFallback(version?: string): string | undefined {
+    if (!version) return undefined
+    const v = version.replace(/^v/, '')
+    if (deps.platform === 'win32') {
+      const file = mode === 'manual'
+        ? `IkariaLauncher-${v}-win-portable.exe`
+        : `IkariaLauncher-${v}-win-setup.exe`
+      return mirrorUrlForLauncherFile(file)
+    }
+    if (deps.platform === 'linux') return mirrorUrlForLauncherFile(`IkariaLauncher-${v}-linux.AppImage`)
+    return undefined
+  }
+
   function fail(err: unknown): void {
     const message = describeUpdateError(err)
     log?.error('Auto-update failed', { error: err instanceof Error ? err.message : String(err) })
     if (state.status === 'error' && state.message === message) return
-    set({ status: 'error', version: state.version, message, fallbackUrl: manualDownloadUrl(state.version) })
+    set({
+      status: 'error',
+      version: state.version,
+      message,
+      fallbackUrl: manualDownloadUrl(state.version),
+      mirrorFallbackUrl: mirrorFallback(state.version),
+    })
   }
 
   function wire(u: UpdaterLike): void {
@@ -122,16 +142,33 @@ export function createAutoUpdateService(deps: AutoUpdateDeps): AutoUpdateService
     u.on('update-available', (info: { version?: string }) => {
       const version = info?.version
       log?.info('Launcher update available', { version })
-      set({ status: 'available', version, fallbackUrl: manualDownloadUrl(version) })
+      set({
+        status: 'available',
+        version,
+        fallbackUrl: manualDownloadUrl(version),
+        mirrorFallbackUrl: mirrorFallback(version),
+      })
     })
     u.on('update-not-available', () => set({ status: 'idle' }))
     u.on('download-progress', (p: { percent?: number }) => {
       const percent = Math.max(0, Math.min(100, Math.round(p?.percent ?? 0)))
-      set({ status: 'downloading', version: state.version, percent, fallbackUrl: state.fallbackUrl })
+      set({
+        status: 'downloading',
+        version: state.version,
+        percent,
+        fallbackUrl: state.fallbackUrl,
+        mirrorFallbackUrl: state.mirrorFallbackUrl,
+      })
     })
     u.on('update-downloaded', (info: { version?: string }) => {
       const version = info?.version ?? state.version
-      set({ status: 'downloaded', version, percent: 100, fallbackUrl: manualDownloadUrl(version) })
+      set({
+        status: 'downloaded',
+        version,
+        percent: 100,
+        fallbackUrl: manualDownloadUrl(version),
+        mirrorFallbackUrl: mirrorFallback(version),
+      })
     })
     u.on('error', (err: unknown) => {
       // Ошибка фоновой проверки (нет сети, GitHub недоступен) не должна пугать пользователя
@@ -189,7 +226,13 @@ export function createAutoUpdateService(deps: AutoUpdateDeps): AutoUpdateService
 
     async download() {
       if (!updater || mode !== 'auto' || state.status !== 'available') return
-      set({ status: 'downloading', version: state.version, percent: 0, fallbackUrl: state.fallbackUrl })
+      set({
+        status: 'downloading',
+        version: state.version,
+        percent: 0,
+        fallbackUrl: state.fallbackUrl,
+        mirrorFallbackUrl: state.mirrorFallbackUrl,
+      })
       try {
         await updater.downloadUpdate()
       } catch (err) {
