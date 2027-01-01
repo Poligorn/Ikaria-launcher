@@ -17,7 +17,7 @@ const FALLBACK: LauncherManifest = {
   },
   newsUrl: 'https://raw.githubusercontent.com/Poligorn/ikaria-launcher/main/public/news.json',
   minLauncherVersion: '0.1.0',
-  latestLauncherVersion: '0.2.2',
+  latestLauncherVersion: '0.2.3',
   downloads: {},
   discord: {
     applicationId: DEFAULT_DISCORD_APPLICATION_ID,

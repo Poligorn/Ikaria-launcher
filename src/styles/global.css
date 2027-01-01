@@ -693,7 +693,8 @@ button,
 @keyframes logo-levitate {
   0%,
   100% {
-    transform: translate3d(0, 0, 0);
+    /* Slight dip below rest (~20% of the 5px upward amplitude). */
+    transform: translate3d(0, 1px, 0);
   }
   50% {
     transform: translate3d(0, -5px, 0);
@@ -1500,7 +1501,7 @@ button,
     overflow: hidden;
   }
 
-  /* Narrow sidebar: show just "v0.2.2" (full text stays in the title tooltip). */
+  /* Narrow sidebar: show just "v0.2.3" (full text stays in the title tooltip). */
   .sidebar-version {
     margin: -6px 0 -6px;
     font-size: 10px;
