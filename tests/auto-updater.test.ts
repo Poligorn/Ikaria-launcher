@@ -363,9 +363,9 @@ describe('0.2.1 → 0.2.2 upgrade path', () => {
     const orchestrator = readFileSync('electron/services/orchestrator.ts', 'utf8')
     expect(orchestrator).toMatch(/compareSemver\(latest, LAUNCHER_VERSION\)/)
     const manifest = JSON.parse(readFileSync('public/launcher.json', 'utf8')) as LauncherManifest
-    expect(manifest.latestLauncherVersion).toBe('0.2.2')
-    expect(manifest.downloads.macArm64).toContain('IkariaLauncher-0.2.2-mac-arm64.dmg')
-    expect(manifest.downloads.macX64).toContain('IkariaLauncher-0.2.2-mac-x64.dmg')
+    expect(manifest.latestLauncherVersion).toBe('0.2.3')
+    expect(manifest.downloads.macArm64).toContain('IkariaLauncher-0.2.3-mac-arm64.dmg')
+    expect(manifest.downloads.macX64).toContain('IkariaLauncher-0.2.3-mac-x64.dmg')
   })
 })
 
@@ -394,11 +394,11 @@ describe('release config', () => {
     expect(yml).toContain('IkariaLauncher-${version}-linux.${ext}')
   })
 
-  it('0.2.2 artifact filenames stay consistent across electron-builder and launcher.json', () => {
+  it('0.2.3 artifact filenames stay consistent across electron-builder and launcher.json', () => {
     const pkg = JSON.parse(read('package.json')) as { version: string }
     const manifest = JSON.parse(read('public/launcher.json')) as LauncherManifest
     const yml = read('electron-builder.yml')
-    expect(pkg.version).toBe('0.2.2')
+    expect(pkg.version).toBe('0.2.3')
     const expected = {
       macArm64: `IkariaLauncher-${pkg.version}-mac-arm64.dmg`,
       macX64: `IkariaLauncher-${pkg.version}-mac-x64.dmg`,
@@ -415,18 +415,19 @@ describe('release config', () => {
     expect(yml).toContain('IkariaLauncher-${version}-win-portable.${ext}')
     expect(yml).toContain('IkariaLauncher-${version}-win-setup.${ext}')
     expect(yml).toContain('IkariaLauncher-${version}-linux.${ext}')
-    expect(expected.winSetup).toBe(`IkariaLauncher-0.2.2-win-setup.exe`)
+    expect(expected.winSetup).toBe(`IkariaLauncher-0.2.3-win-setup.exe`)
   })
 
-  it('version is 0.2.2 everywhere (package.json, LAUNCHER_VERSION, launcher.json)', () => {
+  it('version is 0.2.3 everywhere (package.json, LAUNCHER_VERSION, launcher.json)', () => {
     const pkg = JSON.parse(read('package.json')) as { version: string }
     const manifest = JSON.parse(read('public/launcher.json')) as LauncherManifest
-    expect(pkg.version).toBe('0.2.2')
-    expect(LAUNCHER_VERSION).toBe('0.2.2')
-    expect(manifest.latestLauncherVersion).toBe('0.2.2')
+    expect(pkg.version).toBe('0.2.3')
+    expect(LAUNCHER_VERSION).toBe('0.2.3')
+    expect(manifest.latestLauncherVersion).toBe('0.2.3')
     expect(manifest.minLauncherVersion).toBe('0.1.0')
-    for (const url of Object.values(manifest.downloads)) expect(url).toContain('IkariaLauncher-0.2.2-')
-    expect(read('electron/services/manifest.ts')).toContain("latestLauncherVersion: '0.2.2'")
-    expect(read('src/App.tsx')).toContain("latestLauncherVersion: '0.2.2'")
+    for (const url of Object.values(manifest.downloads)) expect(url).toContain('IkariaLauncher-0.2.3-')
+    for (const url of Object.values(manifest.downloadMirrors ?? {})) expect(url).toContain('IkariaLauncher-0.2.3-')
+    expect(read('electron/services/manifest.ts')).toContain("latestLauncherVersion: '0.2.3'")
+    expect(read('src/App.tsx')).toContain("latestLauncherVersion: '0.2.3'")
   })
 })

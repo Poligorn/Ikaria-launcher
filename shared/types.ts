@@ -32,6 +32,16 @@ export interface LauncherManifest {
     windows?: string
     linuxAppImage?: string
   }
+  packMirrors?: {
+    stable?: string
+    dev?: string
+  }
+  downloadMirrors?: {
+    macArm64?: string
+    macX64?: string
+    windows?: string
+    linuxAppImage?: string
+  }
   discord?: {
     applicationId?: string
     buttons?: Array<{ label: string; url: string }>
@@ -236,4 +246,4 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
 export const NICKNAME_RE = /^[A-Za-z0-9_]{3,16}$/
 export const MIN_MEMORY_GB = 6
 export const DEFAULT_MEMORY_GB = 8
-export const LAUNCHER_VERSION = '0.2.2'
+export const LAUNCHER_VERSION = '0.2.3'
